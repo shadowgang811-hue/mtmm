@@ -192,8 +192,8 @@
             <input id="member-name" name="memberName" placeholder="Member's full name" required maxlength="80">
             <label for="member-phone">Phone number</label>
             <input id="member-phone" name="memberPhone" type="tel" placeholder="+256 7XX XXX XXX" required maxlength="20">
-            <div class="committee-only member-photo-field" data-member-photo-field>
-              <label>Member photo</label>
+            <div class="member-photo-field" data-member-photo-field>
+              <label>Profile photo</label>
               <div class="photo-choice-row">
                 <label class="photo-choice" for="member-camera"><span>◎</span><strong>Capture now</strong><small>Use device camera</small><input id="member-camera" type="file" accept="image/*" capture="user"></label>
                 <label class="photo-choice" for="member-file"><span>↑</span><strong>Upload from files</strong><small>Choose a saved photo</small><input id="member-file" type="file" accept="image/*"></label>
@@ -260,6 +260,42 @@
                 <button type="submit" class="message-send-button">Send message →</button>
               </div>
               <p class="voice-record-note" data-voice-note aria-live="polite">Text and voice messaging are preview-only until member accounts and messaging are connected.</p>
+            </form>
+          </section>
+        </div>
+      </div>
+      <div class="view traders-page" data-view="traders-page">
+        <header class="traders-page-head">
+          <button type="button" class="committee-back" data-show="chair-dashboard">← Dashboard</button>
+          <div class="step-label">STORE TEAM</div>
+          <h2>Registered traders</h2>
+          <p>View the traders registered under this store and contact each trader directly.</p>
+          <button type="button" class="committee-add-button" data-trader-add>＋ Add trader</button>
+        </header>
+        <div class="traders-page-content">
+          <div class="trader-list" data-trader-page-list>
+            <div class="committee-empty" data-trader-empty><strong>No traders registered yet</strong><p>Traders added by the chairperson will appear here.</p></div>
+          </div>
+          <section class="committee-chat trader-chat" data-trader-chat hidden>
+            <div class="committee-chat-head">
+              <button type="button" class="committee-chat-back" data-trader-chat-back>← Traders</button>
+              <div class="committee-chat-person">
+                <img data-trader-chat-avatar alt="" hidden>
+                <span data-trader-chat-initials>?</span>
+                <div><strong data-trader-chat-name>Trader</strong><small data-trader-chat-phone></small></div>
+              </div>
+              <span class="presence-pill is-offline" data-trader-chat-status>Offline</span>
+            </div>
+            <div class="committee-message-list" data-trader-message-list>
+              <p class="committee-chat-empty">Your conversation with this trader will appear here.</p>
+            </div>
+            <form class="committee-message-form" data-trader-message-form>
+              <textarea name="message" rows="2" maxlength="600" placeholder="Write a message..." aria-label="Message to trader" required></textarea>
+              <div class="committee-message-actions">
+                <button type="button" class="voice-record-button" data-trader-voice-record>● Record voice</button>
+                <button type="submit" class="message-send-button">Send message →</button>
+              </div>
+              <p class="voice-record-note" data-trader-voice-note aria-live="polite">Messages are saved in this device preview only; delivery requires trader accounts and the messaging service.</p>
             </form>
           </section>
         </div>
