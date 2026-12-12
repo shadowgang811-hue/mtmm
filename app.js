@@ -225,6 +225,8 @@ function setMemberPhoto(fileInput) {
 function openOnboardingForm(role) {
   onboardingRole = role;
   document.querySelector("[data-onboard-title]").textContent = role === "committee" ? "Add committee member" : "Add trader";
+  const submitButton = document.querySelector("[data-onboard-submit]");
+  if (submitButton) submitButton.textContent = role === "committee" ? "Add committee member" : "Add trader";
   committeeFields.hidden = role !== "committee";
   memberPhotoField.hidden = false;
   memberPositionInput.required = role === "committee";
