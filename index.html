@@ -203,16 +203,28 @@
             <div class="onboard-buttons"><button type="submit">Add to preview</button><button type="button" data-onboard-cancel>Cancel</button></div>
           </form>
         </div>
-        <section class="dashboard-section" data-dashboard-activity-section>
-          <div class="dashboard-section-head"><h3>Recent activity &amp; instructions</h3><span>CHAIRPERSON → COMMITTEE</span></div>
-          <form class="instruction-form" data-instruction-form><textarea name="instruction" rows="2" maxlength="400" placeholder="Write an instruction for your committee..." required></textarea><button type="submit">Send instruction →</button></form>
-          <p class="dashboard-empty" data-instruction-feed>No instructions sent yet.</p>
+        <section class="dashboard-section dashboard-instructions-section">
+          <div class="dashboard-section-head"><h3>Instructions</h3><span>CHAIRPERSON → STORE TEAM</span></div>
+          <p class="instructions-helper">Write a direction for your team. You will choose who receives it before it is sent.</p>
+          <form class="instruction-form" data-instruction-form>
+            <textarea name="instruction" rows="3" maxlength="400" placeholder="Write an instruction for your store team..." required></textarea>
+            <button type="submit">Send instruction →</button>
+          </form>
         </section>
-        <section class="dashboard-section">
-          <div class="dashboard-section-head"><h3>Trader presence</h3><span>LIVE MONITORING</span></div>
-          <div class="presence-empty" data-presence-empty><span class="presence-icon">◷</span><strong>No traders onboarded yet</strong><p>Once traders join this store, their attendance and presence will appear here.</p></div>
-          <div class="member-list" data-member-list></div>
-        </section>
+        <div class="instruction-modal-backdrop" data-instruction-modal hidden>
+          <section class="instruction-modal" role="dialog" aria-modal="true" aria-labelledby="instruction-modal-title">
+            <button type="button" class="instruction-modal-close" data-instruction-cancel aria-label="Close">×</button>
+            <span class="instruction-modal-kicker">CHOOSE RECIPIENTS</span>
+            <h3 id="instruction-modal-title">Who should receive this instruction?</h3>
+            <p>Your instruction will be recorded in the Activity page with the audience you select.</p>
+            <label class="instruction-recipient-option"><input type="radio" name="instructionAudience" value="all" checked><span><strong>Traders and committee members</strong><small>Send to everyone in this store.</small></span></label>
+            <label class="instruction-recipient-option"><input type="radio" name="instructionAudience" value="committee"><span><strong>Committee members only</strong><small>Send to the store committee.</small></span></label>
+            <div class="instruction-modal-actions">
+              <button type="button" class="instruction-cancel-button" data-instruction-cancel>Cancel</button>
+              <button type="button" class="instruction-confirm-button" data-instruction-confirm>Send instruction</button>
+            </div>
+          </section>
+        </div>
         <div class="dashboard-preview-note">Preview only — account creation, messaging and live presence tracking will be connected to the secure backend in a later stage.</div>
         <button class="back-action dashboard-back" type="button" data-show="create">← Return to account types</button>
         <div class="photo-options-backdrop" data-chair-photo-options hidden>
@@ -298,6 +310,28 @@
               <p class="voice-record-note" data-trader-voice-note aria-live="polite">Messages are saved in this device preview only; delivery requires trader accounts and the messaging service.</p>
             </form>
           </section>
+        </div>
+      </div>
+      <div class="view activity-page" data-view="activity-page">
+        <header class="activity-page-head">
+          <button type="button" class="committee-back" data-show="chair-dashboard">← Dashboard</button>
+          <div class="step-label">STORE COMMUNICATIONS</div>
+          <h2>Activity</h2>
+          <p>Instructions, store notifications and conversations involving your traders and committee members.</p>
+        </header>
+        <div class="activity-page-content">
+          <section class="activity-inbox-heading">
+            <div><span class="activity-heading-icon" aria-hidden="true">✦</span><div><h3>Messages &amp; notifications</h3><p>Updates and instructions for your store are collected here.</p></div></div>
+            <span class="activity-live-label">STORE INBOX</span>
+          </section>
+          <div class="activity-list" data-activity-list>
+            <div class="activity-empty" data-activity-empty>
+              <span aria-hidden="true">✉</span>
+              <strong>No activity yet</strong>
+              <p>Sent instructions and store messages will appear here. Messages from traders and committee members will appear when member messaging is connected.</p>
+            </div>
+          </div>
+          <p class="activity-preview-note">This is the local preview. Live notifications and messages from other members require the MTMM shared account and messaging service.</p>
         </div>
       </div>
       <div class="view" data-view="login">

@@ -3,7 +3,7 @@ const views = [...document.querySelectorAll("[data-view]")];
 function showView(name) {
   views.forEach((view) => view.classList.toggle("is-active", view.dataset.view === name));
   const storeSetupActive = name === "store-create";
-  const chairDashboardActive = name === "chair-dashboard" || name === "committee-page" || name === "traders-page";
+  const chairDashboardActive = name === "chair-dashboard" || name === "committee-page" || name === "traders-page" || name === "activity-page";
   document.body.classList.toggle("store-setup-body", storeSetupActive);
   document.querySelector(".app-shell")?.classList.toggle("store-setup-mode", storeSetupActive);
   document.body.classList.toggle("chair-dashboard-body", chairDashboardActive);
@@ -249,7 +249,8 @@ document.querySelector("[data-trader-add]")?.addEventListener("click", () => {
 });
 document.querySelector("[data-open-add-committee]")?.addEventListener("click", () => openOnboardingForm("committee"));
 document.querySelector("[data-dashboard-activity]")?.addEventListener("click", () => {
-  document.querySelector("[data-dashboard-activity-section]")?.scrollIntoView({behavior:"smooth",block:"start"});
+  renderActivity();
+  showView("activity-page");
 });
 const onboardingForm = document.querySelector("[data-onboard-form]");
 if (onboardingForm) {
@@ -377,6 +378,52 @@ function renderTraders() {
     list.append(card);
   });
 }
+const ACTIVITY_STORAGE_KEY = "mtmm-activity-preview-v1";
+function loadActivityRecords() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(ACTIVITY_STORAGE_KEY) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch { return []; }
+}
+const activityRecords = loadActivityRecords();
+function recordActivity(record) {
+  activityRecords.unshift({...record, id:"activity-" + Date.now() + "-" + activityRecords.length, createdAt:Date.now()});
+  activityRecords.splice(100);
+  try { localStorage.setItem(ACTIVITY_STORAGE_KEY, JSON.stringify(activityRecords)); } catch {}
+  renderActivity();
+}
+function renderActivity() {
+  const list = document.querySelector("[data-activity-list]");
+  const empty = document.querySelector("[data-activity-empty]");
+  if (!list) return;
+  list.querySelectorAll(".activity-card").forEach((item) => item.remove());
+  if (empty) empty.hidden = activityRecords.length > 0;
+  activityRecords.forEach((record) => {
+    const card = document.createElement("article");
+    card.className = "activity-card";
+    const icon = document.createElement("span");
+    icon.className = "activity-card-icon " + (record.kind === "instruction" ? "is-instruction" : "is-message");
+    icon.textContent = record.kind === "instruction" ? "↗" : "✉";
+    const body = document.createElement("div");
+    body.className = "activity-card-body";
+    const top = document.createElement("div");
+    top.className = "activity-card-top";
+    const title = document.createElement("strong");
+    title.textContent = record.title || (record.kind === "instruction" ? "Instruction sent" : "Message update");
+    const type = document.createElement("span");
+    type.textContent = record.kind === "instruction" ? "INSTRUCTION" : (record.direction === "incoming" ? "RECEIVED MESSAGE" : "MESSAGE");
+    top.append(title, type);
+    const detail = document.createElement("p");
+    detail.textContent = record.detail || "";
+    const meta = document.createElement("small");
+    const audience = record.audience || record.from || record.recipient || "Store";
+    const date = new Date(record.createdAt || Date.now()).toLocaleString();
+    meta.textContent = audience + " · " + date;
+    body.append(top, detail, meta);
+    card.append(icon, body);
+    list.append(card);
+  });
+}
 let activeTrader = null;
 function openTraderChat(traderId) {
   const trader = traders.find((item) => item.id === traderId);
@@ -481,6 +528,7 @@ document.querySelector("[data-message-form]")?.addEventListener("submit", (event
   const value = field.value.trim();
   if (!value || !activeCommitteeMember) return;
   activeCommitteeMember.messages.push({type:"text",text:value});
+  recordActivity({kind:"message",direction:"outgoing",title:"Message sent to " + activeCommitteeMember.name,detail:value,recipient:"Committee · " + activeCommitteeMember.name});
   field.value = "";
   renderCommitteeMessages();
 });
@@ -512,6 +560,7 @@ document.querySelector("[data-voice-record]")?.addEventListener("click", async (
       const blob = new Blob(voiceChunks, {type:voiceRecorder.mimeType || "audio/webm"});
       const url = URL.createObjectURL(blob);
       activeCommitteeMember.messages.push({type:"voice",url});
+      recordActivity({kind:"message",direction:"outgoing",title:"Voice message sent to " + activeCommitteeMember.name,detail:"A voice note was recorded in the chairperson's local preview.",recipient:"Committee · " + activeCommitteeMember.name});
       renderCommitteeMessages();
       voiceStream?.getTracks().forEach((track) => track.stop());
       voiceStream = null;
@@ -534,6 +583,7 @@ document.querySelector("[data-trader-message-form]")?.addEventListener("submit",
   const value = field.value.trim();
   if (!value || !activeTrader) return;
   activeTrader.messages.push({type:"text",text:value});
+  recordActivity({kind:"message",direction:"outgoing",title:"Message sent to " + activeTrader.name,detail:value,recipient:"Trader · " + activeTrader.name});
   saveTraders();
   field.value = "";
   renderTraderMessages();
@@ -563,6 +613,7 @@ document.querySelector("[data-trader-voice-record]")?.addEventListener("click", 
       const blob = new Blob(traderVoiceChunks, {type:traderVoiceRecorder.mimeType || "audio/webm"});
       const url = URL.createObjectURL(blob);
       activeTrader.messages.push({type:"voice",url});
+      recordActivity({kind:"message",direction:"outgoing",title:"Voice message sent to " + activeTrader.name,detail:"A voice note was recorded in the chairperson's local preview.",recipient:"Trader · " + activeTrader.name});
       renderTraderMessages();
       traderVoiceStream?.getTracks().forEach((track) => track.stop());
       traderVoiceStream = null;
@@ -610,19 +661,39 @@ chairPhotoOptions?.addEventListener("click", (event) => {
 });
 
 const instructionForm = document.querySelector("[data-instruction-form]");
-if (instructionForm) {
+const instructionModal = document.querySelector("[data-instruction-modal]");
+const instructionConfirm = document.querySelector("[data-instruction-confirm]");
+if (instructionForm && instructionModal) {
   instructionForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const field = instructionForm.elements.instruction;
-    const value = field.value.trim();
+    const value = instructionForm.elements.instruction.value.trim();
     if (!value) return;
-    const feed = document.querySelector("[data-instruction-feed]");
-    const item = document.createElement("p");
-    item.className = "instruction-preview";
-    item.textContent = value;
-    feed.replaceChildren(item);
-    field.value = "";
-    document.querySelector(".dashboard-preview-note").textContent = "Instruction preview only. It has not been delivered to committee members.";
+    instructionModal.dataset.pendingInstruction = value;
+    instructionModal.hidden = false;
+    instructionModal.querySelector('input[name="instructionAudience"][value="all"]').checked = true;
+    instructionConfirm?.focus();
+  });
+  document.querySelectorAll("[data-instruction-cancel]").forEach((button) => button.addEventListener("click", () => {
+    instructionModal.hidden = true;
+    delete instructionModal.dataset.pendingInstruction;
+  }));
+  instructionModal.addEventListener("click", (event) => {
+    if (event.target === instructionModal) {
+      instructionModal.hidden = true;
+      delete instructionModal.dataset.pendingInstruction;
+    }
+  });
+  instructionConfirm?.addEventListener("click", () => {
+    const value = instructionModal.dataset.pendingInstruction || "";
+    if (!value) return;
+    const audienceChoice = instructionModal.querySelector('input[name="instructionAudience"]:checked')?.value || "all";
+    const audience = audienceChoice === "all" ? "Traders and committee members" : "Committee members only";
+    recordActivity({kind:"instruction",direction:"outgoing",title:"Instruction sent",detail:value,audience});
+    instructionForm.reset();
+    instructionModal.hidden = true;
+    delete instructionModal.dataset.pendingInstruction;
+    const note = document.querySelector(".dashboard-preview-note");
+    if (note) note.textContent = "Instruction saved to Activity for " + audience.toLowerCase() + ". It is not delivered to other devices until MTMM messaging is connected.";
   });
 }
 
