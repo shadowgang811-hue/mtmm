@@ -120,13 +120,28 @@ if (storeNext) storeNext.addEventListener("click", () => {
 const storeBack = document.querySelector("[data-store-back]");
 if (storeBack) storeBack.addEventListener("click", () => setStoreWizardStep(1));
 if (storeForm) {
-  storeForm.addEventListener("submit", async (event) => {
+  storeForm.noValidate = true;
+  storeForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const data = new FormData(storeForm);
-    const password = data.get("password");
+    const requiredChairFields = [
+      document.querySelector("#chair-name"),
+      document.querySelector("#chair-phone"),
+      document.querySelector("#chair-gender"),
+      document.querySelector("#chair-email"),
+      document.querySelector("#chair-password")
+    ];
+    const invalidField = requiredChairFields.find((field) => !field || !field.value.trim() || !field.checkValidity());
     const note = document.querySelector("[data-store-note]");
+    if (invalidField) {
+      if (note) note.textContent = "Please complete all chairperson details with a valid email address.";
+      invalidField?.reportValidity();
+      invalidField?.focus();
+      return;
+    }
+    const data = new FormData(storeForm);
+    const password = String(data.get("password") || "");
     if (password.length < 8) {
-      note.textContent = "Please use a password with at least 8 characters.";
+      if (note) note.textContent = "Please use a password with at least 8 characters.";
       document.querySelector("#chair-password").focus();
       return;
     }
@@ -182,19 +197,22 @@ function setMemberPhoto(fileInput) {
 }
 [memberCameraInput, memberFileInput].forEach((input) => input?.addEventListener("change", () => setMemberPhoto(input)));
 
-document.querySelectorAll("[data-dashboard-action]").forEach((button) => {
-  button.addEventListener("click", () => {
-    onboardingRole = "trader";
-    document.querySelector("[data-onboard-title]").textContent = "Onboard trader";
-    committeeFields.hidden = true;
-    memberPhotoField.hidden = true;
-    memberPositionInput.required = false;
-    memberPhotoData = "";
-    memberPhotoPreview.hidden = true;
-    document.querySelector("[data-onboard-panel]").hidden = false;
-    document.querySelector("#member-name").focus();
-  });
+function openOnboardingForm(role) {
+  onboardingRole = role;
+  document.querySelector("[data-onboard-title]").textContent = role === "committee" ? "Add committee member" : "Add trader";
+  committeeFields.hidden = role !== "committee";
+  memberPhotoField.hidden = role !== "committee";
+  memberPositionInput.required = role === "committee";
+  memberPhotoData = "";
+  memberPhotoPreview.hidden = true;
+  document.querySelector("[data-onboard-panel]").hidden = false;
+  showView("chair-dashboard");
+  (role === "committee" ? memberPositionInput : document.querySelector("#member-name")).focus();
+}
+document.querySelectorAll("[data-dashboard-action], [data-open-add-trader]").forEach((button) => {
+  button.addEventListener("click", () => openOnboardingForm("trader"));
 });
+document.querySelector("[data-open-add-committee]")?.addEventListener("click", () => openOnboardingForm("committee"));
 document.querySelector("[data-dashboard-activity]")?.addEventListener("click", () => {
   document.querySelector("[data-dashboard-activity-section]")?.scrollIntoView({behavior:"smooth",block:"start"});
 });
@@ -352,18 +370,7 @@ document.querySelector("[data-open-committee]")?.addEventListener("click", () =>
   document.querySelector("[data-committee-chat]").hidden = true;
   showView("committee-page");
 });
-document.querySelector("[data-committee-add]")?.addEventListener("click", () => {
-  showView("chair-dashboard");
-  onboardingRole = "committee";
-  document.querySelector("[data-onboard-title]").textContent = "Add committee member";
-  committeeFields.hidden = false;
-  memberPhotoField.hidden = false;
-  memberPositionInput.required = true;
-  memberPhotoData = "";
-  memberPhotoPreview.hidden = true;
-  document.querySelector("[data-onboard-panel]").hidden = false;
-  memberPositionInput.focus();
-});
+document.querySelector("[data-committee-add]")?.addEventListener("click", () => openOnboardingForm("committee"));
 document.querySelector("[data-chat-back]")?.addEventListener("click", () => {
   document.querySelector("[data-committee-chat]").hidden = true;
 });
