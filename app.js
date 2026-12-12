@@ -151,7 +151,7 @@ if (storeForm) {
       chairPhoto.hidden = true;
       chairInitials.hidden = false;
     }
-    document.querySelector("[data-trader-count]").textContent = "0";
+    // The dashboard no longer has a trader-count tile; do not block navigation on a removed element.
     showView("chair-dashboard");
   });
 }
