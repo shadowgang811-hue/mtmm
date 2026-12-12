@@ -630,3 +630,59 @@ body.chair-dashboard-body>.site-footer{display:none}
 .chair-dashboard-mode .quick-action small{color:#7d8979;font:500 9px "DM Sans",sans-serif}
 @media(max-width:520px){.chair-dashboard-mode .dashboard-quick-actions{grid-template-columns:1fr;gap:9px}}
 @media(prefers-reduced-motion:reduce){.chair-dashboard-mode .quick-action{transition:none}}
+
+
+/* Centered full-screen committee and trader workspaces */
+.chair-dashboard-mode .committee-page.is-active,
+.chair-dashboard-mode .traders-page.is-active{
+  display:flex!important;
+  flex-direction:column;
+  align-items:stretch;
+  width:100%;
+  min-height:100svh;
+  margin:0 auto;
+  padding:0 0 max(28px,env(safe-area-inset-bottom))!important;
+  background:#fff;
+}
+.chair-dashboard-mode .committee-page-head,
+.chair-dashboard-mode .traders-page-head{
+  width:min(100%,1120px);
+  margin:0 auto;
+  padding:clamp(22px,4vw,38px) clamp(18px,4vw,36px) 24px;
+}
+.chair-dashboard-mode .committee-page-content,
+.chair-dashboard-mode .traders-page-content{
+  width:min(100%,1120px);
+  margin:0 auto;
+  padding:24px clamp(18px,4vw,36px) 36px;
+}
+.traders-page[hidden]{display:none}
+.traders-page-head{border-bottom:1px solid #e8ede4;background:linear-gradient(120deg,#f5f8f1,#fff 68%)}
+.traders-page-head h2{margin:8px 0 7px;color:#294a31;font:800 clamp(26px,4vw,36px) Manrope,sans-serif}
+.traders-page-head p{max-width:620px;margin:0;color:#7a8578;font-size:12px;line-height:1.65}
+.trader-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}
+.trader-member-card{min-width:0}
+.trader-member-card .committee-member-details{overflow-wrap:anywhere}
+.trader-chat{width:100%;max-width:900px;margin:22px auto 0}
+.trader-chat .committee-message-list{min-height:clamp(220px,38vh,420px);max-height:48vh}
+.member-photo-field .photo-choice-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.member-photo-field .photo-choice{min-height:112px}
+.member-photo-field .member-photo-preview{margin-top:8px}
+@media(max-width:700px){
+  .chair-dashboard-mode .committee-page-head,
+  .chair-dashboard-mode .traders-page-head{padding:20px 16px}
+  .chair-dashboard-mode .committee-page-content,
+  .chair-dashboard-mode .traders-page-content{padding:17px 16px 28px}
+  .trader-list{grid-template-columns:1fr}
+  .trader-member-card{gap:9px;padding:12px}
+  .trader-member-card .committee-member-avatar{width:46px;height:46px;flex-basis:46px}
+  .trader-member-card .member-message-open{padding:8px 10px}
+  .trader-chat{margin-top:15px}
+  .member-photo-field .photo-choice-row{gap:8px}
+  .member-photo-field .photo-choice{padding:12px 9px;min-height:105px}
+}
+@media(max-width:380px){
+  .trader-member-card{flex-wrap:wrap}
+  .trader-member-card .committee-member-details{min-width:calc(100% - 70px)}
+  .trader-member-card .presence-pill{margin-left:55px}
+}
