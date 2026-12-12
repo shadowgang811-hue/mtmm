@@ -268,7 +268,7 @@ if (onboardingForm) {
     card.append(identity, status);
     document.querySelector("[data-member-list]").append(card);
     const count = document.querySelector("[data-trader-count]");
-    count.textContent = String(Number(count.textContent) + 1);
+    if (count) count.textContent = String(Number(count.textContent) + 1);
     const empty = document.querySelector("[data-presence-empty]");
     if (empty) empty.hidden = true;
     onboardingForm.reset();
