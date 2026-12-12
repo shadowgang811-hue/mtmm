@@ -3,7 +3,7 @@ const views = [...document.querySelectorAll("[data-view]")];
 function showView(name) {
   views.forEach((view) => view.classList.toggle("is-active", view.dataset.view === name));
   const storeSetupActive = name === "store-create";
-  const chairDashboardActive = name === "chair-dashboard" || name === "committee-page";
+  const chairDashboardActive = name === "chair-dashboard" || name === "committee-page" || name === "traders-page";
   document.body.classList.toggle("store-setup-body", storeSetupActive);
   document.querySelector(".app-shell")?.classList.toggle("store-setup-mode", storeSetupActive);
   document.body.classList.toggle("chair-dashboard-body", chairDashboardActive);
@@ -183,7 +183,13 @@ function loadSavedTraders() {
 const traders = loadSavedTraders();
 function saveTraders() {
   try {
-    localStorage.setItem(TRADER_STORAGE_KEY, JSON.stringify(traders));
+    const stored = traders.map((trader) => ({
+      ...trader,
+      messages: (trader.messages || []).map((message) =>
+        message.type === "voice" ? {type:"voice",unavailable:true} : message
+      )
+    }));
+    localStorage.setItem(TRADER_STORAGE_KEY, JSON.stringify(stored));
     return true;
   } catch {
     const note = document.querySelector(".dashboard-preview-note");
