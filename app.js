@@ -173,6 +173,25 @@ if (storeForm) {
 
 let onboardingRole = "trader";
 const committeeMembers = [];
+const TRADER_STORAGE_KEY = "mtmm-traders-preview-v1";
+function loadSavedTraders() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(TRADER_STORAGE_KEY) || "[]");
+    return Array.isArray(saved) ? saved : [];
+  } catch { return []; }
+}
+const traders = loadSavedTraders();
+function saveTraders() {
+  try {
+    localStorage.setItem(TRADER_STORAGE_KEY, JSON.stringify(traders));
+    return true;
+  } catch {
+    const note = document.querySelector(".dashboard-preview-note");
+    if (note) note.textContent = "Trader details could not be saved on this device. The browser may be out of storage.";
+    return false;
+  }
+}
+let returnToTradersAfterSave = false;
 let memberPhotoData = "";
 const committeeFields = document.querySelector("[data-committee-fields]");
 const memberPhotoField = document.querySelector("[data-member-photo-field]");
@@ -201,7 +220,7 @@ function openOnboardingForm(role) {
   onboardingRole = role;
   document.querySelector("[data-onboard-title]").textContent = role === "committee" ? "Add committee member" : "Add trader";
   committeeFields.hidden = role !== "committee";
-  memberPhotoField.hidden = role !== "committee";
+  memberPhotoField.hidden = false;
   memberPositionInput.required = role === "committee";
   memberPhotoData = "";
   memberPhotoPreview.hidden = true;
@@ -209,8 +228,18 @@ function openOnboardingForm(role) {
   showView("chair-dashboard");
   (role === "committee" ? memberPositionInput : document.querySelector("#member-name")).focus();
 }
-document.querySelectorAll("[data-dashboard-action], [data-open-add-trader]").forEach((button) => {
-  button.addEventListener("click", () => openOnboardingForm("trader"));
+document.querySelector("[data-dashboard-action='trader']")?.addEventListener("click", () => {
+  renderTraders();
+  document.querySelector("[data-trader-chat]").hidden = true;
+  showView("traders-page");
+});
+document.querySelector("[data-open-add-trader]")?.addEventListener("click", () => {
+  returnToTradersAfterSave = false;
+  openOnboardingForm("trader");
+});
+document.querySelector("[data-trader-add]")?.addEventListener("click", () => {
+  returnToTradersAfterSave = true;
+  openOnboardingForm("trader");
 });
 document.querySelector("[data-open-add-committee]")?.addEventListener("click", () => openOnboardingForm("committee"));
 document.querySelector("[data-dashboard-activity]")?.addEventListener("click", () => {
@@ -223,10 +252,10 @@ if (onboardingForm) {
     const name = onboardingForm.elements.memberName.value.trim();
     const phone = onboardingForm.elements.memberPhone.value.trim();
     const position = onboardingForm.elements.memberPosition.value.trim();
-    if (!name || !phone || (onboardingRole === "committee" && (!position || !memberPhotoData))) {
+    if (!name || !phone || !memberPhotoData || (onboardingRole === "committee" && !position)) {
       document.querySelector(".dashboard-preview-note").textContent = onboardingRole === "committee"
         ? "Please add the member's position, full name, phone number and photo before creating the committee profile."
-        : "Please enter the trader's full name and phone number.";
+        : "Please add the trader's full name, phone number and profile photo.";
       return;
     }
     if (onboardingRole === "committee") {
@@ -247,35 +276,24 @@ if (onboardingForm) {
       showView("committee-page");
       return;
     }
-    const card = document.createElement("div");
-    card.className = "member-row";
-    const identity = document.createElement("div");
-    const person = document.createElement("strong");
-    person.textContent = name;
-    const contact = document.createElement("small");
-    contact.textContent = onboardingRole === "committee" ? position + " · " + phone : phone + " · Trader";
-    identity.append(person, contact);
-    if (onboardingRole === "committee" && memberPhotoData) {
-      const avatar = document.createElement("img");
-      avatar.className = "member-row-photo";
-      avatar.src = memberPhotoData;
-      avatar.alt = name + " profile";
-      card.append(avatar);
-    }
-    const status = document.createElement("span");
-    status.className = "member-status";
-    status.textContent = onboardingRole === "trader" ? "Awaiting check-in" : "Added";
-    card.append(identity, status);
-    document.querySelector("[data-member-list]").append(card);
-    const count = document.querySelector("[data-trader-count]");
-    if (count) count.textContent = String(Number(count.textContent) + 1);
-    const empty = document.querySelector("[data-presence-empty]");
-    if (empty) empty.hidden = true;
+    traders.push({
+      id: "trader-" + Date.now() + "-" + traders.length,
+      name,
+      phone,
+      photo: memberPhotoData,
+      messages: []
+    });
+    saveTraders();
     onboardingForm.reset();
     memberPhotoData = "";
     memberPhotoPreview.hidden = true;
     document.querySelector("[data-onboard-panel]").hidden = true;
-    document.querySelector(".dashboard-preview-note").textContent = "Trader added to this temporary preview only. No account invitation has been sent.";
+    document.querySelector(".dashboard-preview-note").textContent = "Trader profile saved on this device. It is not yet synced to a shared MTMM account.";
+    renderTraders();
+    if (returnToTradersAfterSave) {
+      returnToTradersAfterSave = false;
+      showView("traders-page");
+    }
   });
 }
 const cancelOnboarding = document.querySelector("[data-onboard-cancel]");
@@ -320,6 +338,83 @@ function renderCommitteeMembers() {
     card.append(avatar, details, status, message);
     list.append(card);
   });
+}
+function renderTraders() {
+  const list = document.querySelector("[data-trader-page-list]");
+  const empty = document.querySelector("[data-trader-empty]");
+  if (!list) return;
+  list.querySelectorAll(".trader-member-card").forEach((node) => node.remove());
+  if (empty) empty.hidden = traders.length > 0;
+  traders.forEach((trader) => {
+    const card = document.createElement("article");
+    card.className = "committee-member-card trader-member-card";
+    const avatar = document.createElement("img");
+    avatar.className = "committee-member-avatar";
+    avatar.src = trader.photo;
+    avatar.alt = trader.name + " profile";
+    const details = document.createElement("div");
+    details.className = "committee-member-details";
+    const name = document.createElement("strong");
+    name.textContent = trader.name;
+    const phone = document.createElement("small");
+    phone.textContent = trader.phone;
+    details.append(name, phone);
+    const status = document.createElement("span");
+    status.className = "presence-pill is-offline";
+    status.textContent = "Offline";
+    const message = document.createElement("button");
+    message.type = "button";
+    message.className = "member-message-open";
+    message.textContent = "Message";
+    message.addEventListener("click", () => openTraderChat(trader.id));
+    card.append(avatar, details, status, message);
+    list.append(card);
+  });
+}
+let activeTrader = null;
+function openTraderChat(traderId) {
+  const trader = traders.find((item) => item.id === traderId);
+  if (!trader) return;
+  activeTrader = trader;
+  document.querySelector("[data-trader-chat]").hidden = false;
+  document.querySelector("[data-trader-chat-name]").textContent = trader.name;
+  document.querySelector("[data-trader-chat-phone]").textContent = trader.phone;
+  const avatar = document.querySelector("[data-trader-chat-avatar]");
+  avatar.src = trader.photo;
+  avatar.hidden = false;
+  document.querySelector("[data-trader-chat-initials]").hidden = true;
+  renderTraderMessages();
+}
+function renderTraderMessages() {
+  const feed = document.querySelector("[data-trader-message-list]");
+  if (!feed || !activeTrader) return;
+  feed.replaceChildren();
+  if (!activeTrader.messages.length) {
+    const empty = document.createElement("p");
+    empty.className = "committee-chat-empty";
+    empty.textContent = "No messages yet. Start a conversation with " + activeTrader.name + ".";
+    feed.append(empty);
+    return;
+  }
+  activeTrader.messages.forEach((message) => {
+    const bubble = document.createElement("div");
+    bubble.className = "committee-message-bubble";
+    if (message.type === "voice" && message.url) {
+      const audio = document.createElement("audio");
+      audio.controls = true;
+      audio.src = message.url;
+      bubble.append(audio);
+      const label = document.createElement("small");
+      label.textContent = "Voice note · local preview";
+      bubble.append(label);
+    } else if (message.type === "text") {
+      bubble.textContent = message.text;
+    } else {
+      bubble.textContent = "Voice note recorded in an earlier session is not available offline.";
+    }
+    feed.append(bubble);
+  });
+  feed.scrollTop = feed.scrollHeight;
 }
 function openCommitteeChat(memberId) {
   const member = committeeMembers.find((item) => item.id === memberId);
@@ -420,6 +515,57 @@ document.querySelector("[data-voice-record]")?.addEventListener("click", async (
     button.textContent = "■ Stop recording";
     note.textContent = "Recording… tap Stop recording when you are finished.";
   } catch (error) {
+    note.textContent = "Microphone permission is needed to record a voice note.";
+  }
+});
+
+document.querySelector("[data-trader-chat-back]")?.addEventListener("click", () => {
+  document.querySelector("[data-trader-chat]").hidden = true;
+});
+document.querySelector("[data-trader-message-form]")?.addEventListener("submit", (event) => {
+  event.preventDefault();
+  const field = event.currentTarget.elements.message;
+  const value = field.value.trim();
+  if (!value || !activeTrader) return;
+  activeTrader.messages.push({type:"text",text:value});
+  saveTraders();
+  field.value = "";
+  renderTraderMessages();
+});
+let traderVoiceRecorder = null;
+let traderVoiceChunks = [];
+let traderVoiceStream = null;
+document.querySelector("[data-trader-voice-record]")?.addEventListener("click", async (event) => {
+  const button = event.currentTarget;
+  const note = document.querySelector("[data-trader-voice-note]");
+  if (!activeTrader) { note.textContent = "Open a trader conversation before recording."; return; }
+  if (traderVoiceRecorder?.state === "recording") {
+    traderVoiceRecorder.stop();
+    button.textContent = "● Record voice";
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+    note.textContent = "Voice recording is not supported by this browser.";
+    return;
+  }
+  try {
+    traderVoiceStream = await navigator.mediaDevices.getUserMedia({audio:true});
+    traderVoiceChunks = [];
+    traderVoiceRecorder = new MediaRecorder(traderVoiceStream);
+    traderVoiceRecorder.ondataavailable = (part) => { if (part.data.size) traderVoiceChunks.push(part.data); };
+    traderVoiceRecorder.onstop = () => {
+      const blob = new Blob(traderVoiceChunks, {type:traderVoiceRecorder.mimeType || "audio/webm"});
+      const url = URL.createObjectURL(blob);
+      activeTrader.messages.push({type:"voice",url});
+      renderTraderMessages();
+      traderVoiceStream?.getTracks().forEach((track) => track.stop());
+      traderVoiceStream = null;
+      note.textContent = "Voice note added to this device preview. It has not been delivered or saved permanently.";
+    };
+    traderVoiceRecorder.start();
+    button.textContent = "■ Stop recording";
+    note.textContent = "Recording… tap Stop recording when finished.";
+  } catch {
     note.textContent = "Microphone permission is needed to record a voice note.";
   }
 });
