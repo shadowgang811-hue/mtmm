@@ -119,9 +119,51 @@ if (storeNext) storeNext.addEventListener("click", () => {
 });
 const storeBack = document.querySelector("[data-store-back]");
 if (storeBack) storeBack.addEventListener("click", () => setStoreWizardStep(1));
+async function mtmmApi(path, options = {}) {
+  const response = await fetch("/api/" + path.replace(/^\\/+/, ""), {
+    method: options.method || "GET",
+    credentials: "same-origin",
+    headers: options.body ? { "Content-Type": "application/json" } : undefined,
+    body: options.body
+  });
+  let result = {};
+  try { result = await response.json(); } catch {}
+  if (!response.ok) throw new Error(result.error || "The MTMM service could not complete that request.");
+  return result;
+}
+
+function applyChairpersonProfile(profile) {
+  const user = profile.user || {};
+  const store = profile.store || {};
+  const gender = String(user.gender || "male").toLowerCase();
+  const chairName = user.fullName || "Chairperson";
+  const storeName = store.name || "Your store";
+  const location = store.location || "";
+  const title = document.querySelector("[data-chair-title]");
+  const storeLabel = document.querySelector("[data-dashboard-store]");
+  const locationLabel = document.querySelector("[data-dashboard-location]");
+  const chairLabel = document.querySelector("[data-dashboard-chair]");
+  if (title) title.textContent = gender === "female" ? "MRS CHAIRPERSON" : "MR CHAIRMAN";
+  if (storeLabel) storeLabel.textContent = storeName;
+  if (locationLabel) locationLabel.textContent = location;
+  if (chairLabel) chairLabel.textContent = chairName;
+  const initials = document.querySelector("[data-chair-initials]");
+  if (initials) initials.textContent = chairName.split(/\\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  const cover = document.querySelector(".dashboard-store-cover");
+  if (storePhotoData && cover) cover.style.backgroundImage = 'linear-gradient(90deg,rgba(8,20,14,.82),rgba(8,20,14,.42)),url("' + storePhotoData + '")';
+  const chairPhoto = document.querySelector("[data-dashboard-chair-photo]");
+  if (chairPhotoData && chairPhoto) {
+    chairPhoto.src = chairPhotoData;
+    chairPhoto.hidden = false;
+    if (initials) initials.hidden = true;
+  }
+  const welcome = document.querySelector(".dashboard-welcome span:last-of-type");
+  if (welcome) welcome.textContent = "SIGNED IN · " + (user.role || "CHAIRPERSON").toUpperCase();
+}
+
 if (storeForm) {
   storeForm.noValidate = true;
-  storeForm.addEventListener("submit", (event) => {
+  storeForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const requiredChairFields = [
       document.querySelector("#chair-name"),
@@ -145,29 +187,38 @@ if (storeForm) {
       document.querySelector("#chair-password").focus();
       return;
     }
-    const storeName = String(data.get("storeName")).trim();
-    const location = String(data.get("location")).trim();
-    const chairName = String(data.get("chairName")).trim();
-    const chairGender = String(data.get("chairGender"));
-    document.querySelector("[data-chair-title]").textContent = chairGender === "female" ? "MRS CHAIRPERSON" : "MR CHAIRMAN";
-    document.querySelector("[data-dashboard-store]").textContent = storeName;
-    document.querySelector("[data-dashboard-location]").textContent = location;
-    document.querySelector("[data-dashboard-chair]").textContent = chairName;
-    document.querySelector("[data-chair-initials]").textContent = chairName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
-    const cover = document.querySelector(".dashboard-store-cover");
-    if (storePhotoData && cover) cover.style.backgroundImage = `linear-gradient(90deg,rgba(8,20,14,.82),rgba(8,20,14,.42)),url("${storePhotoData}")`;
-    const chairPhoto = document.querySelector("[data-dashboard-chair-photo]");
-    const chairInitials = document.querySelector("[data-chair-initials]");
-    if (chairPhotoData && chairPhoto) {
-      chairPhoto.src = chairPhotoData;
-      chairPhoto.hidden = false;
-      chairInitials.hidden = true;
-    } else if (chairPhoto) {
-      chairPhoto.hidden = true;
-      chairInitials.hidden = false;
+    const submitButton = storeForm.querySelector('button[type="submit"]');
+    const originalLabel = submitButton?.textContent || "Create store account";
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = "Creating secure account…"; }
+    if (note) note.textContent = "Creating your store and chairperson account securely…";
+    try {
+      const profile = await mtmmApi("register", {
+        method: "POST",
+        body: JSON.stringify({
+          storeName: String(data.get("storeName") || "").trim(),
+          location: String(data.get("location") || "").trim(),
+          chairName: String(data.get("chairName") || "").trim(),
+          chairPhone: String(data.get("chairPhone") || "").trim(),
+          chairGender: String(data.get("chairGender") || ""),
+          chairEmail: String(data.get("chairEmail") || "").trim(),
+          password
+        })
+      });
+      applyChairpersonProfile(profile);
+      showView("chair-dashboard");
+      if (note) note.textContent = "Your store and chairperson account have been created. Keep your login details safe.";
+      const previewNote = document.querySelector(".dashboard-preview-note");
+      if (previewNote) previewNote.textContent = (storePhotoData || chairPhotoData)
+        ? "Your account is saved. Photos are currently shown in this session only; permanent photo storage is the next backend step."
+        : "Your store account is now connected to MTMM.";
+      storeForm.reset();
+      storePhotoData = "";
+      chairPhotoData = "";
+    } catch (error) {
+      if (note) note.textContent = error.message || "Your account could not be created. Please try again.";
+    } finally {
+      if (submitButton) { submitButton.disabled = false; submitButton.textContent = originalLabel; }
     }
-    // The dashboard no longer has a trader-count tile; do not block navigation on a removed element.
-    showView("chair-dashboard");
   });
 }
 
@@ -701,12 +752,59 @@ if (instructionForm && instructionModal) {
 
 const loginForm = document.querySelector("[data-login-form]");
 if (loginForm) {
-  loginForm.addEventListener("submit", (event) => {
+  loginForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const note = document.querySelector("[data-login-note]");
-    note.textContent = "The login screen is ready as a design. Secure account authentication has not been connected yet.";
+    const button = loginForm.querySelector('button[type="submit"]');
+    const original = button?.textContent || "Continue";
+    if (button) { button.disabled = true; button.textContent = "Signing in…"; }
+    if (note) note.textContent = "Checking your MTMM account…";
+    try {
+      const profile = await mtmmApi("login", {
+        method: "POST",
+        body: JSON.stringify({
+          identifier: String(loginForm.elements.identifier.value || "").trim(),
+          password: String(loginForm.elements.password.value || "")
+        })
+      });
+      applyChairpersonProfile(profile);
+      showView("chair-dashboard");
+      loginForm.reset();
+      if (note) note.textContent = "Signed in successfully.";
+    } catch (error) {
+      if (note) note.textContent = error.message || "We could not sign you in.";
+    } finally {
+      if (button) { button.disabled = false; button.textContent = original; }
+    }
   });
 }
+
+document.querySelector("[data-logout]")?.addEventListener("click", async () => {
+  const button = document.querySelector("[data-logout]");
+  if (button) button.disabled = true;
+  try {
+    await mtmmApi("logout", { method: "POST" });
+    showView("home");
+  } catch (error) {
+    const note = document.querySelector(".dashboard-preview-note");
+    if (note) note.textContent = error.message || "Could not log out. Please try again.";
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+
+async function restoreChairpersonSession() {
+  try {
+    const profile = await mtmmApi("me");
+    if (profile.authenticated) {
+      applyChairpersonProfile(profile);
+      showView("chair-dashboard");
+    }
+  } catch (error) {
+    console.warn("MTMM session could not be restored:", error.message);
+  }
+}
+restoreChairpersonSession();
 
 document.querySelector("[data-year]").textContent = new Date().getFullYear();
 
