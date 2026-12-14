@@ -264,6 +264,8 @@ body.chair-dashboard-body>.site-footer{display:none}
 .dashboard-cover-message{max-width:640px;margin:18px 0;color:#ffffffed;font-size:clamp(12px,1.4vw,16px);line-height:1.65}
 .dashboard-cover-points{display:flex;flex-wrap:wrap;gap:9px;margin-top:18px}
 .dashboard-cover-points span{padding:8px 11px;border:1px solid #ffffff66;border-radius:30px;background:#ffffff16;color:#fff;font-size:8px;font-weight:800;letter-spacing:1px;backdrop-filter:blur(8px)}
+.dashboard-store-photo-edit{display:inline-flex;align-items:center;margin-top:12px;padding:9px 12px;border:1px solid #ffffff70;border-radius:24px;color:#fff;cursor:pointer;font-size:10px;font-weight:700}
+.dashboard-store-photo-edit input{display:none}
 .dashboard-chair-card{display:flex;align-items:center;gap:16px;width:100%;max-width:620px;margin:0 0 24px;padding:17px 19px;border:1px solid #e0e5da;border-radius:14px;background:#fff;box-shadow:0 8px 28px #1b2b2110}
 .dashboard-chair-copy{display:grid;gap:5px;flex:1;min-width:0}
 .dashboard-chair-copy>span{font-size:8px;font-weight:800;letter-spacing:1.2px;color:#8b9587}
