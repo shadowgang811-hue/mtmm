@@ -1,0 +1,12 @@
+name = "mtmm-api"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+APP_ORIGIN = "https://mtmm.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mtmm-production"
+database_id = "d2ddf819-267f-4833-9b2d-528c077bb70b"
+migrations_dir = "migrations"
