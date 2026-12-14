@@ -137,7 +137,7 @@ async function mtmmApi(path, options = {}) {
     const idToken = await firebaseAuth.currentUser.getIdToken();
     headers.Authorization = "Bearer " + idToken;
   }
-  const response = await fetch("/api/" + path.replace(/^\\/+/, ""), {
+  const response = await fetch("/api/" + path.replace(/^\/+/, ""), {
     method: options.method || "GET",
     credentials: "same-origin",
     headers,
@@ -219,7 +219,7 @@ if (storeForm) {
       document.querySelector("#chair-phone"),
       document.querySelector("#chair-gender"),
       document.querySelector("#chair-email"),
-      document.querySelector("#chair-password")
+      ...(firebaseAuth.currentUser ? [] : [document.querySelector("#chair-password")])
     ];
     const invalidField = requiredChairFields.find((field) => !field || !field.value.trim() || !field.checkValidity());
     const note = document.querySelector("[data-store-note]");
