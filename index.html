@@ -18,6 +18,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js" defer></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -128,6 +130,8 @@
                 </select>
                 <label for="chair-email">Email address</label>
                 <input id="chair-email" name="chairEmail" type="email" autocomplete="email" placeholder="name@example.com" required maxlength="120">
+                <button class="btn btn-quiet google-auth-button" type="button" data-google-store>Continue with Google</button>
+                <p class="form-note">Or create your account with an email and password.</p>
                 <label for="chair-password">Create password</label>
                 <input id="chair-password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required>
                 <label class="upload-control" for="chair-photo"><span class="upload-icon">↑</span><span><strong>Upload chairperson picture</strong><small>Add a clear profile photo</small></span><input id="chair-photo" name="chairPhoto" type="file" accept="image/*"></label>
@@ -343,10 +347,11 @@
         <h2>Welcome<br>back.</h2>
         <p class="panel-copy">Sign in to continue to your MTMM account.</p>
         <form class="login-form" data-login-form>
-          <label for="identifier">Phone number or email</label><input id="identifier" name="identifier" type="text" autocomplete="username" placeholder="+256 7XX XXX XXX or name@example.com" required>
+          <label for="identifier">Email address</label><input id="identifier" name="identifier" type="email" autocomplete="username" placeholder="name@example.com" required>
           <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
           <button class="btn btn-panel" type="submit">Continue <span aria-hidden="true">→</span></button>
-          <p class="form-note" data-login-note aria-live="polite">Account sign-in will be connected when authentication is built.</p>
+          <button class="btn btn-quiet google-auth-button" type="button" data-google-login>Continue with Google</button>
+          <p class="form-note" data-login-note aria-live="polite">Sign in with your MTMM email and password or Google account.</p>
         </form>
         <button class="text-action login-switch" type="button" data-show="create">New to MTMM? <strong>Create an account</strong></button>
         <div class="panel-bottom"><span>MTMM</span><span>YOUR MARKET, CONNECTED</span></div>
