@@ -1,3 +1,15 @@
+const firebaseConfig = {
+  apiKey: "AIzaSyDoOCjz0N8RepfIwYtmnz-89LkTQEVzF-Q",
+  authDomain: "mtmm-e4467.firebaseapp.com",
+  projectId: "mtmm-e4467",
+  storageBucket: "mtmm-e4467.firebasestorage.app",
+  messagingSenderId: "439380658673",
+  appId: "1:439380658673:web:a10461b4fcae5a9b70dc50"
+};
+if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+const firebaseAuth = firebase.auth();
+const googleProvider = new firebase.auth.GoogleAuthProvider();
+
 const views = [...document.querySelectorAll("[data-view]")];
 
 function showView(name) {
@@ -120,10 +132,15 @@ if (storeNext) storeNext.addEventListener("click", () => {
 const storeBack = document.querySelector("[data-store-back]");
 if (storeBack) storeBack.addEventListener("click", () => setStoreWizardStep(1));
 async function mtmmApi(path, options = {}) {
-  const response = await fetch("/api/" + path.replace(/^\/+/, ""), {
+  const headers = { ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) };
+  if (firebaseAuth.currentUser) {
+    const idToken = await firebaseAuth.currentUser.getIdToken();
+    headers.Authorization = "Bearer " + idToken;
+  }
+  const response = await fetch("/api/" + path.replace(/^\\/+/, ""), {
     method: options.method || "GET",
     credentials: "same-origin",
-    headers: options.body ? { "Content-Type": "application/json" } : undefined,
+    headers,
     body: options.body
   });
   let result = {};
@@ -214,9 +231,14 @@ if (storeForm) {
     }
     const data = new FormData(storeForm);
     const password = String(data.get("password") || "");
-    if (password.length < 8) {
-      if (note) note.textContent = "Please use a password with at least 8 characters.";
+    const chairEmail = String(data.get("chairEmail") || "").trim().toLowerCase();
+    if (!firebaseAuth.currentUser && password.length < 8) {
+      if (note) note.textContent = "Please use at least 8 characters for your password, or continue with Google.";
       document.querySelector("#chair-password").focus();
+      return;
+    }
+    if (firebaseAuth.currentUser && String(firebaseAuth.currentUser.email || "").toLowerCase() !== chairEmail) {
+      if (note) note.textContent = "The signed-in Firebase account does not match the chairperson email.";
       return;
     }
     const submitButton = storeForm.querySelector('button[type="submit"]');
@@ -224,6 +246,7 @@ if (storeForm) {
     if (submitButton) { submitButton.disabled = true; submitButton.textContent = "Creating secure account…"; }
     if (note) note.textContent = "Creating your store and chairperson account securely…";
     try {
+      if (!firebaseAuth.currentUser) await firebaseAuth.createUserWithEmailAndPassword(chairEmail, password);
       const profile = await mtmmApi("register", {
         method: "POST",
         body: JSON.stringify({
@@ -232,8 +255,7 @@ if (storeForm) {
           chairName: String(data.get("chairName") || "").trim(),
           chairPhone: String(data.get("chairPhone") || "").trim(),
           chairGender: String(data.get("chairGender") || ""),
-          chairEmail: String(data.get("chairEmail") || "").trim(),
-          password
+          chairEmail
         })
       });
       applyChairpersonProfile(profile);
@@ -820,33 +842,72 @@ if (loginForm) {
     const button = loginForm.querySelector('button[type="submit"]');
     const original = button?.textContent || "Continue";
     if (button) { button.disabled = true; button.textContent = "Signing in…"; }
-    if (note) note.textContent = "Checking your MTMM account…";
+    if (note) note.textContent = "Signing in with Firebase…";
     try {
-      const profile = await mtmmApi("login", {
-        method: "POST",
-        body: JSON.stringify({
-          identifier: String(loginForm.elements.identifier.value || "").trim(),
-          password: String(loginForm.elements.password.value || "")
-        })
-      });
+      await firebaseAuth.signInWithEmailAndPassword(
+        String(loginForm.elements.identifier.value || "").trim(),
+        String(loginForm.elements.password.value || "")
+      );
+      const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
       applyChairpersonProfile(profile);
       showView("chair-dashboard");
       await loadSavedPhotos();
       loginForm.reset();
       if (note) note.textContent = "Signed in successfully.";
     } catch (error) {
-      if (note) note.textContent = error.message || "We could not sign you in.";
+      if (note) note.textContent = error.code === "auth/user-not-found" || error.code === "auth/invalid-credential"
+        ? "Firebase did not accept those details. For an older MTMM account, use Google with the same email or set up its Firebase password."
+        : error.message || "We could not sign you in.";
     } finally {
       if (button) { button.disabled = false; button.textContent = original; }
     }
   });
 }
+document.querySelector("[data-google-login]")?.addEventListener("click", async () => {
+  const note = document.querySelector("[data-login-note]");
+  const button = document.querySelector("[data-google-login]");
+  if (button) button.disabled = true;
+  if (note) note.textContent = "Opening Google sign-in…";
+  try {
+    await firebaseAuth.signInWithPopup(googleProvider);
+    const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
+    applyChairpersonProfile(profile);
+    showView("chair-dashboard");
+    await loadSavedPhotos();
+    if (note) note.textContent = "Signed in successfully with Google.";
+  } catch (error) {
+    if (note) note.textContent = error.message || "Google sign-in could not be completed.";
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
+document.querySelector("[data-google-store]")?.addEventListener("click", async () => {
+  const button = document.querySelector("[data-google-store]");
+  const note = document.querySelector("[data-store-note]");
+  if (button) button.disabled = true;
+  if (note) note.textContent = "Opening Google sign-in…";
+  try {
+    const result = await firebaseAuth.signInWithPopup(googleProvider);
+    const email = document.querySelector("#chair-email");
+    const name = document.querySelector("#chair-name");
+    if (email) email.value = result.user.email || "";
+    if (name && !name.value.trim()) name.value = result.user.displayName || "";
+    const password = document.querySelector("#chair-password");
+    if (password) { password.required = false; password.disabled = true; password.placeholder = "Google account connected"; }
+    if (note) note.textContent = "Google account connected. Complete the remaining chairperson details and create your store.";
+  } catch (error) {
+    if (note) note.textContent = error.message || "Google sign-in could not be completed.";
+  } finally {
+    if (button) button.disabled = false;
+  }
+});
 
 document.querySelector("[data-logout]")?.addEventListener("click", async () => {
   const button = document.querySelector("[data-logout]");
   if (button) button.disabled = true;
   try {
     await mtmmApi("logout", { method: "POST" });
+    await firebaseAuth.signOut();
     showView("home");
   } catch (error) {
     const note = document.querySelector(".dashboard-preview-note");
