@@ -1,6 +1,7 @@
 const SESSION_COOKIE = "__Host-mtmm_session";
 const SESSION_DAYS = 30;
-const PASSWORD_ITERATIONS = 210000;
+// Cloudflare Workers Web Crypto currently supports PBKDF2 up to 100,000 iterations.
+const PASSWORD_ITERATIONS = 100000;
 
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
