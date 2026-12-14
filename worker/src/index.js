@@ -45,7 +45,8 @@ function randomToken() {
 }
 
 async function sha256(value) {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  const input = value instanceof Uint8Array ? value : new TextEncoder().encode(value);
+  const digest = await crypto.subtle.digest("SHA-256", input);
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
