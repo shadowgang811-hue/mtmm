@@ -227,7 +227,7 @@ export default {
       } else response = json({ error: "Route not found." }, 404);
       return withCors(response, cors);
     } catch (error) {
-      console.error("MTMM API error:", error);
+      console.error("MTMM API error details:", { name: error?.name || "Error", message: error?.message || String(error), stack: error?.stack || "" });
       return withCors(json({ error: "The MTMM service encountered a server error. Please try again." }, 500), cors);
     }
   }
