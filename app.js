@@ -120,7 +120,7 @@ if (storeNext) storeNext.addEventListener("click", () => {
 const storeBack = document.querySelector("[data-store-back]");
 if (storeBack) storeBack.addEventListener("click", () => setStoreWizardStep(1));
 async function mtmmApi(path, options = {}) {
-  const response = await fetch("/api/" + path.replace(/^\\/+/, ""), {
+  const response = await fetch("/api/" + path.replace(/^\/+/, ""), {
     method: options.method || "GET",
     credentials: "same-origin",
     headers: options.body ? { "Content-Type": "application/json" } : undefined,
