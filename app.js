@@ -724,6 +724,23 @@ document.querySelector("[data-trader-voice-record]")?.addEventListener("click", 
   }
 });
 
+const dashboardStorePhotoInput = document.querySelector("#dashboard-store-photo");
+dashboardStorePhotoInput?.addEventListener("change", async () => {
+  const file = dashboardStorePhotoInput.files?.[0];
+  if (!file) return;
+  const note = document.querySelector(".dashboard-preview-note");
+  try {
+    storePhotoData = await prepareImage(file, 1600);
+    const cover = document.querySelector(".dashboard-store-cover");
+    if (cover) cover.style.backgroundImage = 'linear-gradient(90deg,rgba(8,20,14,.82),rgba(8,20,14,.42)),url("' + storePhotoData + '")';
+    await uploadProfilePhoto("store", storePhotoData);
+    if (note) note.textContent = "Your store photo has been saved securely.";
+  } catch (error) {
+    if (note) note.textContent = error.message || "The store photo could not be saved.";
+  }
+  dashboardStorePhotoInput.value = "";
+});
+
 const chairPhotoTrigger = document.querySelector("[data-chair-photo-trigger]");
 const chairPhotoOptions = document.querySelector("[data-chair-photo-options]");
 const openChairPhotoOptions = () => { chairPhotoOptions.hidden = false; };
