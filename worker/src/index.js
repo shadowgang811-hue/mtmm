@@ -225,7 +225,7 @@ async function mediaGet(request, env, kind) {
 async function firebaseIdentity(request, env) {
   if (!env.FIREBASE_API_KEY) throw new Error("Firebase API key is not configured on the MTMM Worker.");
   const authorization = request.headers.get("Authorization") || "";
-  const match = /^Bearer\\s+(.+)$/i.exec(authorization);
+  const match = /^Bearer\s+(.+)$/i.exec(authorization);
   if (!match) return null;
   const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(env.FIREBASE_API_KEY), {
     method: "POST",
