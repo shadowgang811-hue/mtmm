@@ -4,6 +4,9 @@ compatibility_date = "2025-01-01"
 
 [vars]
 APP_ORIGIN = "https://mtmm.pages.dev"
+B2_BUCKET_NAME = "mtmm-cloudflare"
+B2_ENDPOINT = "https://s3.us-east-005.backblazeb2.com"
+B2_REGION = "us-east-005"
 
 [observability]
 enabled = true
