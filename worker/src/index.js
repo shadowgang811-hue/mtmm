@@ -142,7 +142,6 @@ async function b2ObjectRequest(env, method, objectKey, bodyBytes, contentType) {
   const dateStamp = amzDate.slice(0, 8);
   const payloadHash = await sha256(bodyBytes || "");
   const headers = new Headers({
-    "host": url.host,
     "x-amz-content-sha256": payloadHash,
     "x-amz-date": amzDate
   });
