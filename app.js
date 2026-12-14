@@ -120,7 +120,7 @@ if (storeNext) storeNext.addEventListener("click", () => {
 const storeBack = document.querySelector("[data-store-back]");
 if (storeBack) storeBack.addEventListener("click", () => setStoreWizardStep(1));
 async function mtmmApi(path, options = {}) {
-  const response = await fetch("/api/" + path.replace(/^\\/+/, ""), {
+  const response = await fetch("/api/" + path.replace(/^\/+/, ""), {
     method: options.method || "GET",
     credentials: "same-origin",
     headers: options.body ? { "Content-Type": "application/json" } : undefined,
@@ -148,7 +148,7 @@ function applyChairpersonProfile(profile) {
   if (locationLabel) locationLabel.textContent = location;
   if (chairLabel) chairLabel.textContent = chairName;
   const initials = document.querySelector("[data-chair-initials]");
-  if (initials) initials.textContent = chairName.split(/\\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+  if (initials) initials.textContent = chairName.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
   const cover = document.querySelector(".dashboard-store-cover");
   if (storePhotoData && cover) cover.style.backgroundImage = 'linear-gradient(90deg,rgba(8,20,14,.82),rgba(8,20,14,.42)),url("' + storePhotoData + '")';
   const chairPhoto = document.querySelector("[data-dashboard-chair-photo]");
