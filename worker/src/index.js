@@ -138,7 +138,7 @@ async function b2ObjectRequest(env, method, objectKey, bodyBytes, contentType) {
   const encodedKey = objectKey.split("/").map(awsEncode).join("/");
   const url = new URL(endpoint.origin + "/" + awsEncode(env.B2_BUCKET_NAME) + "/" + encodedKey);
   const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\\.\\d{3}/g, "");
+  const amzDate = now.toISOString().replace(/[:-]|\.\\d{3}/g, "");
   const dateStamp = amzDate.slice(0, 8);
   const payloadHash = await sha256(bodyBytes || "");
   const headers = new Headers({
@@ -151,16 +151,16 @@ async function b2ObjectRequest(env, method, objectKey, bodyBytes, contentType) {
     ? "content-type;host;x-amz-content-sha256;x-amz-date"
     : "host;x-amz-content-sha256;x-amz-date";
   const canonicalHeaders = method === "PUT"
-    ? "content-type:" + headers.get("Content-Type").trim() + "\\n" +
-      "host:" + url.host + "\\n" +
-      "x-amz-content-sha256:" + payloadHash + "\\n" +
-      "x-amz-date:" + amzDate + "\\n"
-    : "host:" + url.host + "\\n" +
-      "x-amz-content-sha256:" + payloadHash + "\\n" +
-      "x-amz-date:" + amzDate + "\\n";
-  const canonicalRequest = [method, url.pathname, "", canonicalHeaders, signedHeaders, payloadHash].join("\\n");
+    ? "content-type:" + headers.get("Content-Type").trim() + "\n" +
+      "host:" + url.host + "\n" +
+      "x-amz-content-sha256:" + payloadHash + "\n" +
+      "x-amz-date:" + amzDate + "\n"
+    : "host:" + url.host + "\n" +
+      "x-amz-content-sha256:" + payloadHash + "\n" +
+      "x-amz-date:" + amzDate + "\n";
+  const canonicalRequest = [method, url.pathname, "", canonicalHeaders, signedHeaders, payloadHash].join("\n");
   const scope = dateStamp + "/" + env.B2_REGION + "/s3/aws4_request";
-  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, await sha256(canonicalRequest)].join("\\n");
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, await sha256(canonicalRequest)].join("\n");
   const dateKey = await hmacSha256(new TextEncoder().encode("AWS4" + env.B2_APPLICATION_KEY), dateStamp, true);
   const regionKey = await hmacSha256(dateKey, env.B2_REGION, true);
   const serviceKey = await hmacSha256(regionKey, "s3", true);
@@ -176,7 +176,7 @@ async function b2ObjectRequest(env, method, objectKey, bodyBytes, contentType) {
 }
 
 function dataUrlBytes(dataUrl) {
-  const match = /^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
   if (!match) throw new Error("Choose a valid JPEG, PNG or WebP image.");
   const binary = atob(match[2]);
   if (binary.length > 5 * 1024 * 1024) throw new Error("Please use an image smaller than 5 MB.");
