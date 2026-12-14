@@ -18,7 +18,7 @@ function corsHeaders(request, env) {
     "Access-Control-Allow-Origin": origin,
     "Access-Control-Allow-Credentials": "true",
     "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Vary": "Origin"
   };
 }
@@ -222,37 +222,53 @@ async function mediaGet(request, env, kind) {
   return json({ error: "No saved photo yet." }, 404);
 }
 
+async function firebaseIdentity(request, env) {
+  if (!env.FIREBASE_API_KEY) throw new Error("Firebase API key is not configured on the MTMM Worker.");
+  const authorization = request.headers.get("Authorization") || "";
+  const match = /^Bearer\\s+(.+)$/i.exec(authorization);
+  if (!match) return null;
+  const response = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(env.FIREBASE_API_KEY), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken: match[1] })
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || !Array.isArray(result.users) || !result.users[0]?.localId) return null;
+  const user = result.users[0];
+  return { uid: user.localId, email: normalizeEmail(user.email), displayName: String(user.displayName || "") };
+}
+
 async function register(request, env) {
+  const identity = await firebaseIdentity(request, env);
+  if (!identity) return json({ error: "Please sign in with Firebase before creating your MTMM store." }, 401);
+  if (!identity.email) return json({ error: "Your Firebase account must have an email address." }, 400);
   const body = await readJson(request);
   const storeName = String(body.storeName || "").trim();
   const location = String(body.location || "").trim();
   const chairName = String(body.chairName || "").trim();
   const phone = normalizePhone(body.chairPhone);
-  const email = normalizeEmail(body.chairEmail);
+  const email = identity.email;
   const gender = String(body.chairGender || "").toLowerCase();
-  const password = String(body.password || "");
 
   if (storeName.length < 2 || storeName.length > 120) return json({ error: "Enter a store name between 2 and 120 characters." }, 400);
   if (location.length < 2 || location.length > 180) return json({ error: "Enter a valid store location." }, 400);
   if (chairName.length < 2 || chairName.length > 120) return json({ error: "Enter the chairperson's full name." }, 400);
   if (!/^\+?[0-9]{7,15}$/.test(phone)) return json({ error: "Enter a valid phone number, including country code if needed." }, 400);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) return json({ error: "Enter a valid email address." }, 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) return json({ error: "Your Firebase account must have a valid email address." }, 400);
   if (!["male", "female"].includes(gender)) return json({ error: "Select the chairperson's gender." }, 400);
-  if (password.length < 8 || password.length > 128) return json({ error: "Use a password between 8 and 128 characters." }, 400);
+  if (body.chairEmail && normalizeEmail(body.chairEmail) !== email) return json({ error: "The chairperson email must match the signed-in Firebase account." }, 400);
 
-  const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ? COLLATE NOCASE OR phone = ? LIMIT 1")
-    .bind(email, phone).first();
-  if (existing) return json({ error: "That email address or phone number already has an MTMM account. Please log in instead." }, 409);
+  const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ? COLLATE NOCASE OR phone = ? OR firebase_uid = ? LIMIT 1")
+    .bind(email, phone, identity.uid).first();
+  if (existing) return json({ error: "This email address or phone number already has an MTMM account. Please log in instead." }, 409);
 
   const storeId = crypto.randomUUID();
   const userId = crypto.randomUUID();
   const memberId = crypto.randomUUID();
-  const salt = newSalt();
-  const passwordHash = await hashPassword(password, salt);
   const statements = [
     env.DB.prepare("INSERT INTO stores (id, name, location) VALUES (?, ?, ?)").bind(storeId, storeName, location),
-    env.DB.prepare("INSERT INTO users (id, full_name, phone, email, gender, password_hash, password_salt, password_iterations) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(userId, chairName, phone, email, gender, passwordHash, salt, PASSWORD_ITERATIONS),
+    env.DB.prepare("INSERT INTO users (id, full_name, phone, email, gender, password_hash, password_salt, password_iterations, firebase_uid) VALUES (?, ?, ?, ?, ?, '', '', 0, ?)")
+      .bind(userId, chairName, phone, email, gender, identity.uid),
     env.DB.prepare("INSERT INTO store_members (id, store_id, user_id, role) VALUES (?, ?, ?, 'chairperson')")
       .bind(memberId, storeId, userId)
   ];
@@ -271,22 +287,21 @@ async function register(request, env) {
 }
 
 async function login(request, env) {
-  const body = await readJson(request);
-  const identifier = String(body.identifier || "").trim();
-  const password = String(body.password || "");
-  if (!identifier || !password) return json({ error: "Enter your phone number or email address and password." }, 400);
-  const normalizedEmail = normalizeEmail(identifier);
-  const normalizedPhone = normalizePhone(identifier);
+  const identity = await firebaseIdentity(request, env);
+  if (!identity) return json({ error: "Your Firebase sign-in could not be verified. Please sign in again." }, 401);
+  if (!identity.email) return json({ error: "Your Firebase account must have an email address." }, 400);
   const user = await env.DB.prepare(`
-    SELECT u.id, u.full_name, u.phone, u.email, u.gender, u.password_hash,
-           u.password_salt, u.password_iterations, u.status
+    SELECT u.id, u.full_name, u.phone, u.email, u.gender, u.firebase_uid, u.status
     FROM users u
-    WHERE (u.email = ? COLLATE NOCASE OR u.phone = ?) AND u.status = 'active'
+    WHERE (u.firebase_uid = ? OR u.email = ? COLLATE NOCASE) AND u.status = 'active'
     LIMIT 1
-  `).bind(normalizedEmail, normalizedPhone).first();
-  if (!user) return json({ error: "The login details are incorrect." }, 401);
-  const candidate = await hashPassword(password, user.password_salt, user.password_iterations);
-  if (candidate !== user.password_hash) return json({ error: "The login details are incorrect." }, 401);
+  `).bind(identity.uid, identity.email).first();
+  if (!user) return json({ error: "Your Firebase account is valid, but no MTMM store profile is linked to this email. Create your store account first." }, 404);
+  if (user.firebase_uid && user.firebase_uid !== identity.uid) return json({ error: "This MTMM profile is linked to a different Firebase account." }, 409);
+  if (!user.firebase_uid) {
+    await env.DB.prepare("UPDATE users SET firebase_uid = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND firebase_uid IS NULL")
+      .bind(identity.uid, user.id).run();
+  }
   const membership = await env.DB.prepare(`
     SELECT s.id AS store_id, s.name AS store_name, s.location AS store_location, s.status AS store_status, sm.role
     FROM store_members sm JOIN stores s ON s.id = sm.store_id
