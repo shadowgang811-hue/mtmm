@@ -138,7 +138,7 @@ async function b2ObjectRequest(env, method, objectKey, bodyBytes, contentType) {
   const encodedKey = objectKey.split("/").map(awsEncode).join("/");
   const url = new URL(endpoint.origin + "/" + awsEncode(env.B2_BUCKET_NAME) + "/" + encodedKey);
   const now = new Date();
-  const amzDate = now.toISOString().replace(/[:-]|\.\\d{3}/g, "");
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "");
   const dateStamp = amzDate.slice(0, 8);
   const payloadHash = await sha256(bodyBytes || "");
   const headers = new Headers({
