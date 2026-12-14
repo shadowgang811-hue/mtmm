@@ -119,10 +119,11 @@ if (storeNext) storeNext.addEventListener("click", () => {
 });
 const storeBack = document.querySelector("[data-store-back]");
 if (storeBack) storeBack.addEventListener("click", () => setStoreWizardStep(1));
+const MTMM_API_BASE = "https://mtmm-api.shadowgang811.workers.dev";
 async function mtmmApi(path, options = {}) {
-  const response = await fetch("/api/" + path.replace(/^\/+/, ""), {
+  const response = await fetch(MTMM_API_BASE + "/" + path.replace(/^\/+/, ""), {
     method: options.method || "GET",
-    credentials: "same-origin",
+    credentials: "include",
     headers: options.body ? { "Content-Type": "application/json" } : undefined,
     body: options.body
   });
