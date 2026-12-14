@@ -132,6 +132,38 @@ async function mtmmApi(path, options = {}) {
   return result;
 }
 
+
+async function uploadProfilePhoto(kind, dataUrl) {
+  return await mtmmApi("media/upload", {
+    method: "POST",
+    body: JSON.stringify({ kind, dataUrl })
+  });
+}
+
+async function loadSavedPhotos() {
+  const loadImage = async (kind) => {
+    const response = await fetch("/api/media/" + kind, { credentials: "same-origin", cache: "no-store" });
+    if (!response.ok) return;
+    const blob = await response.blob();
+    const imageUrl = URL.createObjectURL(blob);
+    if (kind === "store") {
+      const cover = document.querySelector(".dashboard-store-cover");
+      if (cover) cover.style.backgroundImage = 'linear-gradient(90deg,rgba(8,20,14,.82),rgba(8,20,14,.42)),url("' + imageUrl + '")';
+      const setupPhoto = document.querySelector(".store-setup-photo");
+      if (setupPhoto) setupPhoto.style.backgroundImage = 'url("' + imageUrl + '")';
+    } else {
+      const photo = document.querySelector("[data-dashboard-chair-photo]");
+      const initials = document.querySelector("[data-chair-initials]");
+      if (photo) {
+        photo.src = imageUrl;
+        photo.hidden = false;
+      }
+      if (initials) initials.hidden = true;
+    }
+  };
+  await Promise.allSettled([loadImage("store"), loadImage("chair")]);
+}
+
 function applyChairpersonProfile(profile) {
   const user = profile.user || {};
   const store = profile.store || {};
@@ -208,9 +240,21 @@ if (storeForm) {
       showView("chair-dashboard");
       if (note) note.textContent = "Your store and chairperson account have been created. Keep your login details safe.";
       const previewNote = document.querySelector(".dashboard-preview-note");
-      if (previewNote) previewNote.textContent = (storePhotoData || chairPhotoData)
-        ? "Your account is saved. Photos are currently shown in this session only; permanent photo storage is the next backend step."
-        : "Your store account is now connected to MTMM.";
+      const photoErrors = [];
+      if (storePhotoData) {
+        try { await uploadProfilePhoto("store", storePhotoData); }
+        catch (error) { photoErrors.push("store photo: " + error.message); }
+      }
+      if (chairPhotoData) {
+        try { await uploadProfilePhoto("chair", chairPhotoData); }
+        catch (error) { photoErrors.push("chairperson photo: " + error.message); }
+      }
+      await loadSavedPhotos();
+      if (previewNote) previewNote.textContent = photoErrors.length
+        ? "Your account is saved, but " + photoErrors.join("; ") + ". You can retry the photo later."
+        : (storePhotoData || chairPhotoData)
+          ? "Your account and selected photos are saved securely. Photos will remain available when you sign in on another device."
+          : "Your store account is now connected to MTMM.";
       storeForm.reset();
       storePhotoData = "";
       chairPhotoData = "";
@@ -705,7 +749,8 @@ chairPhotoOptions?.addEventListener("click", (event) => {
       photo.hidden = false;
       document.querySelector("[data-chair-initials]").hidden = true;
       chairPhotoOptions.hidden = true;
-      document.querySelector(".dashboard-preview-note").textContent = "Chairperson photo updated in this temporary preview. It will not persist after refresh until secure photo storage is connected.";
+      await uploadProfilePhoto("chair", chairPhotoData);
+      document.querySelector(".dashboard-preview-note").textContent = "Your chairperson photo has been saved securely.";
     } catch (error) {
       document.querySelector(".dashboard-preview-note").textContent = error.message || "Could not update the profile photo.";
     }
@@ -769,6 +814,7 @@ if (loginForm) {
       });
       applyChairpersonProfile(profile);
       showView("chair-dashboard");
+      await loadSavedPhotos();
       loginForm.reset();
       if (note) note.textContent = "Signed in successfully.";
     } catch (error) {
@@ -799,6 +845,7 @@ async function restoreChairpersonSession() {
     if (profile.authenticated) {
       applyChairpersonProfile(profile);
       showView("chair-dashboard");
+      await loadSavedPhotos();
     }
   } catch (error) {
     console.warn("MTMM session could not be restored:", error.message);
