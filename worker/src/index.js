@@ -118,6 +118,110 @@ async function currentProfile(request, env) {
   };
 }
 
+
+function awsEncode(value) {
+  return encodeURIComponent(value).replace(/[!'()*]/g, char => "%" + char.charCodeAt(0).toString(16).toUpperCase());
+}
+
+async function hmacSha256(key, message, raw = false) {
+  const cryptoKey = await crypto.subtle.importKey("raw", key, { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", cryptoKey, new TextEncoder().encode(message)));
+  return raw ? signature : Array.from(signature, byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function b2ObjectRequest(env, method, objectKey, bodyBytes, contentType) {
+  if (!env.B2_KEY_ID || !env.B2_APPLICATION_KEY || !env.B2_BUCKET_NAME || !env.B2_ENDPOINT || !env.B2_REGION) {
+    throw new Error("Backblaze storage configuration is incomplete.");
+  }
+  const endpoint = new URL(env.B2_ENDPOINT.startsWith("https://") ? env.B2_ENDPOINT : "https://" + env.B2_ENDPOINT);
+  const encodedKey = objectKey.split("/").map(awsEncode).join("/");
+  const url = new URL(endpoint.origin + "/" + awsEncode(env.B2_BUCKET_NAME) + "/" + encodedKey);
+  const now = new Date();
+  const amzDate = now.toISOString().replace(/[:-]|\\.\\d{3}/g, "");
+  const dateStamp = amzDate.slice(0, 8);
+  const payloadHash = await sha256(bodyBytes || "");
+  const headers = new Headers({
+    "host": url.host,
+    "x-amz-content-sha256": payloadHash,
+    "x-amz-date": amzDate
+  });
+  if (method === "PUT") headers.set("Content-Type", contentType || "application/octet-stream");
+  const signedHeaders = method === "PUT"
+    ? "content-type;host;x-amz-content-sha256;x-amz-date"
+    : "host;x-amz-content-sha256;x-amz-date";
+  const canonicalHeaders = method === "PUT"
+    ? "content-type:" + headers.get("Content-Type").trim() + "\\n" +
+      "host:" + url.host + "\\n" +
+      "x-amz-content-sha256:" + payloadHash + "\\n" +
+      "x-amz-date:" + amzDate + "\\n"
+    : "host:" + url.host + "\\n" +
+      "x-amz-content-sha256:" + payloadHash + "\\n" +
+      "x-amz-date:" + amzDate + "\\n";
+  const canonicalRequest = [method, url.pathname, "", canonicalHeaders, signedHeaders, payloadHash].join("\\n");
+  const scope = dateStamp + "/" + env.B2_REGION + "/s3/aws4_request";
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, await sha256(canonicalRequest)].join("\\n");
+  const dateKey = await hmacSha256(new TextEncoder().encode("AWS4" + env.B2_APPLICATION_KEY), dateStamp, true);
+  const regionKey = await hmacSha256(dateKey, env.B2_REGION, true);
+  const serviceKey = await hmacSha256(regionKey, "s3", true);
+  const signingKey = await hmacSha256(serviceKey, "aws4_request", true);
+  const signature = await hmacSha256(signingKey, stringToSign);
+  headers.set("Authorization", "AWS4-HMAC-SHA256 Credential=" + env.B2_KEY_ID + "/" + scope + ", SignedHeaders=" + signedHeaders + ", Signature=" + signature);
+  const response = await fetch(url.toString(), { method, headers, body: method === "PUT" ? bodyBytes : undefined });
+  if (!response.ok) {
+    const detail = (await response.text()).slice(0, 500);
+    throw new Error("Backblaze " + method + " failed (" + response.status + "): " + detail);
+  }
+  return response;
+}
+
+function dataUrlBytes(dataUrl) {
+  const match = /^data:(image\\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(dataUrl || ""));
+  if (!match) throw new Error("Choose a valid JPEG, PNG or WebP image.");
+  const binary = atob(match[2]);
+  if (binary.length > 5 * 1024 * 1024) throw new Error("Please use an image smaller than 5 MB.");
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return { bytes, contentType: match[1], extension: match[1] === "image/png" ? "png" : match[1] === "image/webp" ? "webp" : "jpg" };
+}
+
+async function mediaUpload(request, env) {
+  const profile = await currentProfile(request, env);
+  if (!profile) return json({ error: "Please sign in before uploading photos." }, 401);
+  const body = await readJson(request);
+  const kind = String(body.kind || "");
+  if (!["store", "chair"].includes(kind)) return json({ error: "Unsupported photo type." }, 400);
+  const { bytes, contentType, extension } = dataUrlBytes(body.dataUrl);
+  const ownerId = kind === "store" ? profile.store.id : profile.user.id;
+  const objectKey = (kind === "store" ? "stores/" : "users/") + ownerId + "/" + kind + "." + extension;
+  await b2ObjectRequest(env, "PUT", objectKey, bytes, contentType);
+  return json({ success: true, kind }, 201);
+}
+
+async function mediaGet(request, env, kind) {
+  const profile = await currentProfile(request, env);
+  if (!profile) return json({ error: "Please sign in to view this photo." }, 401);
+  if (!["store", "chair"].includes(kind)) return json({ error: "Photo not found." }, 404);
+  const ownerId = kind === "store" ? profile.store.id : profile.user.id;
+  const extensions = ["jpg", "png", "webp"];
+  for (const extension of extensions) {
+    const objectKey = (kind === "store" ? "stores/" : "users/") + ownerId + "/" + kind + "." + extension;
+    try {
+      const response = await b2ObjectRequest(env, "GET", objectKey);
+      return new Response(response.body, {
+        status: 200,
+        headers: {
+          "Content-Type": response.headers.get("Content-Type") || "image/jpeg",
+          "Cache-Control": "private, max-age=300",
+          "X-Content-Type-Options": "nosniff"
+        }
+      });
+    } catch (error) {
+      if (!String(error?.message || "").includes("(404)")) throw error;
+    }
+  }
+  return json({ error: "No saved photo yet." }, 404);
+}
+
 async function register(request, env) {
   const body = await readJson(request);
   const storeName = String(body.storeName || "").trim();
@@ -219,7 +323,7 @@ export default {
     if (origin && origin !== env.APP_ORIGIN) return json({ error: "Origin not allowed." }, 403);
     try {
       let response;
-      if (url.pathname === "/register" && request.method === "POST") response = await register(request, env);
+      if (url.pathname === "/register" && request.method === "POST") response = await register(request, env);\n      else if (url.pathname === "/media/upload" && request.method === "POST") response = await mediaUpload(request, env);\n      else if (url.pathname === "/media/store" && request.method === "GET") response = await mediaGet(request, env, "store");\n      else if (url.pathname === "/media/chair" && request.method === "GET") response = await mediaGet(request, env, "chair");
       else if (url.pathname === "/login" && request.method === "POST") response = await login(request, env);
       else if (url.pathname === "/logout" && request.method === "POST") response = await logout(request, env);
       else if (url.pathname === "/me" && request.method === "GET") {
