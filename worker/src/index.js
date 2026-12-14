@@ -323,7 +323,10 @@ export default {
     if (origin && origin !== env.APP_ORIGIN) return json({ error: "Origin not allowed." }, 403);
     try {
       let response;
-      if (url.pathname === "/register" && request.method === "POST") response = await register(request, env);\n      else if (url.pathname === "/media/upload" && request.method === "POST") response = await mediaUpload(request, env);\n      else if (url.pathname === "/media/store" && request.method === "GET") response = await mediaGet(request, env, "store");\n      else if (url.pathname === "/media/chair" && request.method === "GET") response = await mediaGet(request, env, "chair");
+      if (url.pathname === "/register" && request.method === "POST") response = await register(request, env);
+      else if (url.pathname === "/media/upload" && request.method === "POST") response = await mediaUpload(request, env);
+      else if (url.pathname === "/media/store" && request.method === "GET") response = await mediaGet(request, env, "store");
+      else if (url.pathname === "/media/chair" && request.method === "GET") response = await mediaGet(request, env, "chair");
       else if (url.pathname === "/login" && request.method === "POST") response = await login(request, env);
       else if (url.pathname === "/logout" && request.method === "POST") response = await logout(request, env);
       else if (url.pathname === "/me" && request.method === "GET") {
