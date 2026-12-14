@@ -65,6 +65,15 @@ function normalizeEmail(value) {
   return String(value || "").trim().toLowerCase();
 }
 
+function constantTimeEqual(left, right) {
+  const a = new TextEncoder().encode(String(left));
+  const b = new TextEncoder().encode(String(right));
+  if (a.length !== b.length) return false;
+  let difference = 0;
+  for (let i = 0; i < a.length; i++) difference |= a[i] ^ b[i];
+  return difference === 0;
+}
+
 function cookieValue(request, name) {
   const cookie = request.headers.get("Cookie") || "";
   const match = cookie.split(";").map((part) => part.trim()).find((part) => part.startsWith(name + "="));
@@ -84,6 +93,7 @@ async function createSession(env, userId, storeId) {
   const tokenHash = await sha256(token);
   const now = Date.now();
   const expires = now + SESSION_DAYS * 86400000;
+  await env.DB.prepare("DELETE FROM sessions WHERE expires_at <= ?").bind(now).run();
   await env.DB.prepare("INSERT INTO sessions (token_hash, user_id, store_id, expires_at, created_at, last_seen_at) VALUES (?, ?, ?, ?, ?, ?)")
     .bind(tokenHash, userId, storeId, expires, now, now).run();
   return token;
@@ -190,6 +200,7 @@ async function handle(request, env) {
     const identifier = identifierRaw.includes("@") ? normalizeEmail(identifierRaw) : normalizePhone(identifierRaw);
     const identifierHash = await sha256(identifier);
     const now = Date.now();
+    await env.DB.prepare("DELETE FROM auth_attempts WHERE attempted_at < ?").bind(now - 86400000).run();
     const attempts = await env.DB.prepare("SELECT COUNT(*) AS total FROM auth_attempts WHERE identifier_hash = ? AND attempted_at > ?").bind(identifierHash, now - 900000).first();
     if (Number(attempts && attempts.total || 0) >= 8) return json({ error: "Too many sign-in attempts. Please wait 15 minutes and try again." }, 429);
     await env.DB.prepare("INSERT INTO auth_attempts (identifier_hash, attempted_at) VALUES (?, ?)").bind(identifierHash, now).run();
@@ -197,7 +208,7 @@ async function handle(request, env) {
       .bind(identifier, identifier).first();
     if (!user) return json({ error: "The login details are incorrect." }, 401);
     const calculated = await passwordHash(password, user.password_salt);
-    if (calculated.hash !== user.password_hash) return json({ error: "The login details are incorrect." }, 401);
+    if (!constantTimeEqual(calculated.hash, user.password_hash)) return json({ error: "The login details are incorrect." }, 401);
     const membership = await env.DB.prepare("SELECT sm.store_id, sm.role FROM store_members sm JOIN stores s ON s.id = sm.store_id WHERE sm.user_id = ? AND sm.status = 'active' AND s.status = 'active' ORDER BY sm.created_at LIMIT 1")
       .bind(user.id).first();
     if (!membership) return json({ error: "This account is not linked to an active store." }, 403);
