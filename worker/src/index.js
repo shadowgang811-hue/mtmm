@@ -1,6 +1,3 @@
-// Cloudflare Workers Web Crypto currently supports PBKDF2 up to 100,000 iterations.
-const PASSWORD_ITERATIONS = 100000;
-
 function json(data, status = 200, headers = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -31,17 +28,6 @@ async function sha256(value) {
   const input = value instanceof Uint8Array ? value : new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", input);
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
-async function hashPassword(password, saltHex, iterations = PASSWORD_ITERATIONS) {
-  const salt = Uint8Array.from(saltHex.match(/.{2}/g), byte => parseInt(byte, 16));
-  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]);
-  const bits = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations }, key, 256);
-  return Array.from(new Uint8Array(bits), byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
-function newSalt() {
-  return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
 async function readJson(request) {
