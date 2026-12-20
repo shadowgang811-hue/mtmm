@@ -15,8 +15,7 @@ CREATE TABLE IF NOT EXISTS users (
   phone TEXT NOT NULL UNIQUE,
   email TEXT NOT NULL UNIQUE COLLATE NOCASE,
   gender TEXT NOT NULL CHECK(gender IN ('male','female')),
-  password_salt TEXT NOT NULL,
-  password_hash TEXT NOT NULL,
+  firebase_uid TEXT UNIQUE,
   status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','suspended')),
   created_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL
@@ -35,21 +34,3 @@ CREATE TABLE IF NOT EXISTS store_members (
 CREATE INDEX IF NOT EXISTS idx_store_members_user ON store_members(user_id, status);
 CREATE INDEX IF NOT EXISTS idx_store_members_store ON store_members(store_id, role, status);
 
-CREATE TABLE IF NOT EXISTS sessions (
-  token_hash TEXT PRIMARY KEY,
-  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  store_id TEXT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
-  expires_at INTEGER NOT NULL,
-  created_at INTEGER NOT NULL,
-  last_seen_at INTEGER NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_sessions_expiry ON sessions(expires_at);
-
-CREATE TABLE IF NOT EXISTS auth_attempts (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  identifier_hash TEXT NOT NULL,
-  attempted_at INTEGER NOT NULL
-);
-
-CREATE INDEX IF NOT EXISTS idx_auth_attempts_identifier_time ON auth_attempts(identifier_hash, attempted_at);

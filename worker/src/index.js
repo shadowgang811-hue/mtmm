@@ -1,5 +1,3 @@
-const SESSION_COOKIE = "__Host-mtmm_session";
-const SESSION_DAYS = 30;
 // Cloudflare Workers Web Crypto currently supports PBKDF2 up to 100,000 iterations.
 const PASSWORD_ITERATIONS = 100000;
 
@@ -29,21 +27,6 @@ function withCors(response, cors) {
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });
 }
 
-function cookieValue(request, name) {
-  const cookie = request.headers.get("Cookie") || "";
-  for (const part of cookie.split(";")) {
-    const index = part.indexOf("=");
-    if (index < 0) continue;
-    if (part.slice(0, index).trim() === name) return part.slice(index + 1).trim();
-  }
-  return "";
-}
-
-function randomToken() {
-  const bytes = crypto.getRandomValues(new Uint8Array(32));
-  return Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
-}
-
 async function sha256(value) {
   const input = value instanceof Uint8Array ? value : new TextEncoder().encode(value);
   const digest = await crypto.subtle.digest("SHA-256", input);
@@ -61,14 +44,6 @@ function newSalt() {
   return Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-function sessionCookie(token, maxAge = SESSION_DAYS * 86400) {
-  return `${SESSION_COOKIE}=${token}; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=${maxAge}`;
-}
-
-function clearSessionCookie() {
-  return `${SESSION_COOKIE}=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0`;
-}
-
 async function readJson(request) {
   const type = request.headers.get("Content-Type") || "";
   if (!type.toLowerCase().includes("application/json")) throw new Error("Send this request as JSON.");
@@ -83,39 +58,40 @@ function normalizePhone(value) {
   return String(value || "").replace(/[\s()-]/g, "");
 }
 
-async function createSession(env, userId, storeId) {
-  const token = randomToken();
-  const tokenHash = await sha256(token);
-  const expiresAt = new Date(Date.now() + SESSION_DAYS * 86400000).toISOString();
-  await env.DB.prepare(
-    "INSERT INTO sessions (id, token_hash, user_id, store_id, expires_at) VALUES (?, ?, ?, ?, ?)"
-  ).bind(crypto.randomUUID(), tokenHash, userId, storeId, expiresAt).run();
-  return token;
-}
-
 async function currentProfile(request, env) {
-  const token = cookieValue(request, SESSION_COOKIE);
-  if (!token) return null;
-  const tokenHash = await sha256(token);
-  const row = await env.DB.prepare(`
-    SELECT u.id AS user_id, u.full_name, u.phone, u.email, u.gender, sm.role,
-           s.id AS store_id, s.name AS store_name, s.location AS store_location,
-           s.status AS store_status
-    FROM sessions se
-    JOIN users u ON u.id = se.user_id
-    JOIN store_members sm ON sm.user_id = u.id AND sm.store_id = se.store_id
-    JOIN stores s ON s.id = se.store_id
-    WHERE se.token_hash = ? AND se.expires_at > ? AND u.status = 'active'
-      AND sm.status = 'active'
+  // Firebase ID tokens are the only authentication credentials. D1 stores
+  // business profiles and role relationships, never login sessions.
+  const identity = await firebaseIdentity(request, env);
+  if (!identity || !identity.email) return null;
+  const user = await env.DB.prepare(`
+    SELECT id, full_name, phone, email, gender, firebase_uid, status
+    FROM users
+    WHERE (firebase_uid = ? OR email = ? COLLATE NOCASE) AND status = 'active'
     LIMIT 1
-  `).bind(tokenHash, new Date().toISOString()).first();
-  if (!row) return null;
+  `).bind(identity.uid, identity.email).first();
+  if (!user || (user.firebase_uid && user.firebase_uid !== identity.uid)) return null;
+  if (!user.firebase_uid) {
+    await env.DB.prepare("UPDATE users SET firebase_uid = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND firebase_uid IS NULL")
+      .bind(identity.uid, user.id).run();
+  }
+  const membership = await env.DB.prepare(`
+    SELECT s.id AS store_id, s.name AS store_name, s.location AS store_location,
+           s.status AS store_status, sm.role
+    FROM store_members sm JOIN stores s ON s.id = sm.store_id
+    WHERE sm.user_id = ? AND sm.status = 'active' AND s.status = 'active'
+    ORDER BY CASE sm.role WHEN 'chairperson' THEN 0 ELSE 1 END
+    LIMIT 1
+  `).bind(user.id).first();
+  if (!membership) return null;
   return {
     user: {
-      id: row.user_id, fullName: row.full_name, phone: row.phone,
-      email: row.email, gender: row.gender, role: row.role
+      id: user.id, fullName: user.full_name, phone: user.phone,
+      email: user.email, gender: user.gender, role: membership.role
     },
-    store: { id: row.store_id, name: row.store_name, location: row.store_location, status: row.store_status }
+    store: {
+      id: membership.store_id, name: membership.store_name,
+      location: membership.store_location, status: membership.store_status
+    }
   };
 }
 
@@ -267,7 +243,7 @@ async function register(request, env) {
   const memberId = crypto.randomUUID();
   const statements = [
     env.DB.prepare("INSERT INTO stores (id, name, location) VALUES (?, ?, ?)").bind(storeId, storeName, location),
-    env.DB.prepare("INSERT INTO users (id, full_name, phone, email, gender, password_hash, password_salt, password_iterations, firebase_uid) VALUES (?, ?, ?, ?, ?, '', '', 0, ?)")
+    env.DB.prepare("INSERT INTO users (id, full_name, phone, email, gender, firebase_uid) VALUES (?, ?, ?, ?, ?, ?)")
       .bind(userId, chairName, phone, email, gender, identity.uid),
     env.DB.prepare("INSERT INTO store_members (id, store_id, user_id, role) VALUES (?, ?, ?, 'chairperson')")
       .bind(memberId, storeId, userId)
@@ -279,11 +255,10 @@ async function register(request, env) {
     if (/unique|constraint/i.test(message)) return json({ error: "That email address or phone number is already registered." }, 409);
     throw error;
   }
-  const token = await createSession(env, userId, storeId);
   return json({
     user: { id: userId, fullName: chairName, phone, email, gender, role: "chairperson" },
     store: { id: storeId, name: storeName, location, status: "active" }
-  }, 201, { "Set-Cookie": sessionCookie(token) });
+  }, 201);
 }
 
 async function login(request, env) {
@@ -310,17 +285,15 @@ async function login(request, env) {
     LIMIT 1
   `).bind(user.id).first();
   if (!membership) return json({ error: "This account is not currently linked to an active store." }, 403);
-  const token = await createSession(env, user.id, membership.store_id);
   return json({
     user: { id: user.id, fullName: user.full_name, phone: user.phone, email: user.email, gender: user.gender, role: membership.role },
     store: { id: membership.store_id, name: membership.store_name, location: membership.store_location, status: membership.store_status }
-  }, 200, { "Set-Cookie": sessionCookie(token) });
+  }, 200);
 }
 
-async function logout(request, env) {
-  const token = cookieValue(request, SESSION_COOKIE);
-  if (token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash = ?").bind(await sha256(token)).run();
-  return json({ success: true }, 200, { "Set-Cookie": clearSessionCookie() });
+async function logout() {
+  // The client clears the Firebase session with firebaseAuth.signOut().
+  return json({ success: true });
 }
 
 export default {
