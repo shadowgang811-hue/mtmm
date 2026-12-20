@@ -283,10 +283,10 @@ async function memberClaim(request, env) {
   const auth = await requireMemberIdentity(request, env);
   if (auth.error) return auth.error;
   const { identity } = auth;
-  if (!identity.emailVerified) return json({ error: "Verify your email from the Firebase verification message, then sign in again to accept your MTMM invitation." }, 403);
   const invitation = await env.DB.prepare(`SELECT id, store_id, full_name, phone, email, gender, role, position
     FROM member_invitations WHERE email = ? COLLATE NOCASE AND status = 'invited' LIMIT 1`).bind(identity.email).first();
   if (!invitation) return json({ claimed: false }, 200);
+  if (!identity.emailVerified) return json({ error: "Verify your email from the Firebase verification message, then sign in again to accept your MTMM invitation." }, 403);
   const existingByEmail = await env.DB.prepare("SELECT id, firebase_uid FROM users WHERE email = ? COLLATE NOCASE LIMIT 1").bind(identity.email).first();
   const existingByPhone = await env.DB.prepare("SELECT id FROM users WHERE phone = ? LIMIT 1").bind(invitation.phone).first();
   if (existingByPhone && (!existingByEmail || existingByPhone.id !== existingByEmail.id)) return json({ error: "This phone number is already linked to a different MTMM account. Please contact the chairperson." }, 409);
@@ -332,7 +332,6 @@ async function memberPresence(request, env) {
   const auth = await requireMemberIdentity(request, env);
   if (auth.error) return auth.error;
   const { identity } = auth;
-  if (!identity.emailVerified) return json({ error: "Verify your email before using MTMM." }, 403);
   const user = await env.DB.prepare("SELECT id FROM users WHERE firebase_uid = ? AND status = 'active'").bind(identity.uid).first();
   if (!user) return json({ success: false }, 200);
   await env.DB.prepare("UPDATE store_members SET last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id = ? AND status = 'active'").bind(user.id).run();

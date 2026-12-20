@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS member_invitations (
   position TEXT,
   status TEXT NOT NULL DEFAULT 'invited' CHECK(status IN ('invited','accepted','cancelled')),
   firebase_uid TEXT,
-  created_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
   accepted_at TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_member_invitations_store ON member_invitations(store_id, status);
