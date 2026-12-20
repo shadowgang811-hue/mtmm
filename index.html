@@ -199,6 +199,10 @@
             <input id="member-name" name="memberName" placeholder="Member's full name" required maxlength="80">
             <label for="member-phone">Phone number</label>
             <input id="member-phone" name="memberPhone" type="tel" placeholder="+256 7XX XXX XXX" required maxlength="20">
+            <label for="member-email">Email address (invitation login)</label>
+            <input id="member-email" name="memberEmail" type="email" placeholder="member@example.com" autocomplete="email" required maxlength="190">
+            <label for="member-gender">Gender</label>
+            <select id="member-gender" name="memberGender" required><option value="">Select gender</option><option value="male">Male</option><option value="female">Female</option></select>
             <div class="member-photo-field" data-member-photo-field>
               <label>Profile photo</label>
               <div class="photo-choice-row">
@@ -352,6 +356,7 @@
           <button class="btn btn-panel" type="submit">Continue <span aria-hidden="true">→</span></button>
           <button class="btn btn-quiet google-auth-button" type="button" data-google-login>Continue with Google</button>
           <button class="btn btn-quiet" type="button" data-firebase-setup>Set up Firebase password for existing account</button>
+          <button class="btn btn-quiet" type="button" data-member-signup>Create password for an invitation</button>
           <p class="form-note" data-login-note aria-live="polite">Sign in with your MTMM email and password or Google account.</p>
         </form>
         <button class="text-action login-switch" type="button" data-show="create">New to MTMM? <strong>Create an account</strong></button>

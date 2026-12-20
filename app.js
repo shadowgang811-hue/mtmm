@@ -373,52 +373,39 @@ document.querySelector("[data-dashboard-activity]")?.addEventListener("click", (
 });
 const onboardingForm = document.querySelector("[data-onboard-form]");
 if (onboardingForm) {
-  onboardingForm.addEventListener("submit", (event) => {
+  onboardingForm.addEventListener("submit", async (event) => {
     event.preventDefault();
     const name = onboardingForm.elements.memberName.value.trim();
     const phone = onboardingForm.elements.memberPhone.value.trim();
+    const email = onboardingForm.elements.memberEmail.value.trim().toLowerCase();
+    const gender = onboardingForm.elements.memberGender.value;
     const position = onboardingForm.elements.memberPosition.value.trim();
-    if (!name || !phone || !memberPhotoData || (onboardingRole === "committee" && !position)) {
-      document.querySelector(".dashboard-preview-note").textContent = onboardingRole === "committee"
-        ? "Please add the member's position, full name, phone number and photo before creating the committee profile."
-        : "Please add the trader's full name, phone number and profile photo.";
+    const note = document.querySelector(".dashboard-preview-note");
+    if (!name || !phone || !email || !gender || !memberPhotoData || (onboardingRole === "committee" && !position)) {
+      if (note) note.textContent = onboardingRole === "committee"
+        ? "Please complete the position, full name, phone, email, gender and profile photo."
+        : "Please complete the trader's full name, phone, email, gender and profile photo.";
       return;
     }
-    if (onboardingRole === "committee") {
-      committeeMembers.push({
-        id: "committee-" + Date.now() + "-" + committeeMembers.length,
-        position,
-        name,
-        phone,
-        photo: memberPhotoData,
-        messages: []
+    const submit = onboardingForm.querySelector('[data-onboard-submit]');
+    if (submit) { submit.disabled = true; submit.textContent = "Sending invitation…"; }
+    try {
+      const result = await mtmmApi("members/invite", {
+        method: "POST",
+        body: JSON.stringify({ name, phone, email, gender, role: onboardingRole === "committee" ? "committee_member" : "trader", position })
       });
       onboardingForm.reset();
       memberPhotoData = "";
       memberPhotoPreview.hidden = true;
       document.querySelector("[data-onboard-panel]").hidden = true;
-      document.querySelector(".dashboard-preview-note").textContent = "Committee member added to the committee preview. No account invitation has been sent.";
-      renderCommitteeMembers();
-      showView("committee-page");
-      return;
-    }
-    traders.push({
-      id: "trader-" + Date.now() + "-" + traders.length,
-      name,
-      phone,
-      photo: memberPhotoData,
-      messages: []
-    });
-    saveTraders();
-    onboardingForm.reset();
-    memberPhotoData = "";
-    memberPhotoPreview.hidden = true;
-    document.querySelector("[data-onboard-panel]").hidden = true;
-    document.querySelector(".dashboard-preview-note").textContent = "Trader profile saved on this device. It is not yet synced to a shared MTMM account.";
-    renderTraders();
-    if (returnToTradersAfterSave) {
-      returnToTradersAfterSave = false;
-      showView("traders-page");
+      if (note) note.textContent = "Invitation saved for " + result.member.email + ". They must create their own password and verify their email before joining this store.";
+      await loadStoreMembers();
+      if (onboardingRole === "committee") showView("committee-page");
+      else if (returnToTradersAfterSave) { returnToTradersAfterSave = false; showView("traders-page"); }
+    } catch (error) {
+      if (note) note.textContent = error.message || "The invitation could not be saved.";
+    } finally {
+      if (submit) { submit.disabled = false; submit.textContent = onboardingRole === "committee" ? "Add committee member" : "Add trader"; }
     }
   });
 }
@@ -431,6 +418,14 @@ if (cancelOnboarding) cancelOnboarding.addEventListener("click", () => {
 });
 
 
+async function loadStoreMembers() {
+  const result = await mtmmApi("members");
+  committeeMembers.splice(0, committeeMembers.length, ...result.members.filter((m) => m.role === "committee_member"));
+  traders.splice(0, traders.length, ...result.members.filter((m) => m.role === "trader"));
+  renderCommitteeMembers();
+  renderTraders();
+}
+
 function renderCommitteeMembers() {
   const list = document.querySelector("[data-committee-page-list]");
   const empty = document.querySelector("[data-committee-empty]");
@@ -442,20 +437,20 @@ function renderCommitteeMembers() {
     card.className = "committee-member-card";
     const avatar = document.createElement("img");
     avatar.className = "committee-member-avatar";
-    avatar.src = member.photo;
+    avatar.src = member.photo || "";
     avatar.alt = member.name;
     const details = document.createElement("div");
     details.className = "committee-member-details";
     const name = document.createElement("strong");
     name.textContent = member.name;
     const position = document.createElement("span");
-    position.textContent = member.position;
+    position.textContent = member.position || (member.status === "invited" ? "Invitation pending" : "Committee member");
     const phone = document.createElement("small");
-    phone.textContent = member.phone;
+    phone.textContent = member.phone + " · " + member.email;
     details.append(name, position, phone);
     const status = document.createElement("span");
-    status.className = "presence-pill is-offline";
-    status.textContent = "Offline";
+    status.className = "presence-pill " + (member.online ? "is-online" : "is-offline");
+    status.textContent = member.status === "invited" ? "Pending" : (member.online ? "Online" : "Offline");
     const message = document.createElement("button");
     message.type = "button";
     message.className = "member-message-open";
@@ -476,18 +471,18 @@ function renderTraders() {
     card.className = "committee-member-card trader-member-card";
     const avatar = document.createElement("img");
     avatar.className = "committee-member-avatar";
-    avatar.src = trader.photo;
+    avatar.src = trader.photo || "";
     avatar.alt = trader.name + " profile";
     const details = document.createElement("div");
     details.className = "committee-member-details";
     const name = document.createElement("strong");
     name.textContent = trader.name;
     const phone = document.createElement("small");
-    phone.textContent = trader.phone;
+    phone.textContent = trader.phone + " · " + trader.email;
     details.append(name, phone);
     const status = document.createElement("span");
-    status.className = "presence-pill is-offline";
-    status.textContent = "Offline";
+    status.className = "presence-pill " + (trader.online ? "is-online" : "is-offline");
+    status.textContent = trader.status === "invited" ? "Pending" : (trader.online ? "Online" : "Offline");
     const message = document.createElement("button");
     message.type = "button";
     message.className = "member-message-open";
@@ -848,10 +843,12 @@ if (loginForm) {
         String(loginForm.elements.identifier.value || "").trim(),
         String(loginForm.elements.password.value || "")
       );
+      await mtmmApi("members/claim", { method: "POST", body: JSON.stringify({}) });
       const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
       applyChairpersonProfile(profile);
       showView("chair-dashboard");
       await loadSavedPhotos();
+      await loadStoreMembers();
       loginForm.reset();
       if (note) note.textContent = "Signed in successfully.";
     } catch (error) {
@@ -863,6 +860,32 @@ if (loginForm) {
     }
   });
 }
+document.querySelector("[data-member-signup]")?.addEventListener("click", async () => {
+  const form = document.querySelector("[data-login-form]");
+  const note = document.querySelector("[data-login-note]");
+  const email = String(form?.elements.identifier?.value || "").trim().toLowerCase();
+  const password = String(form?.elements.password?.value || "");
+  if (!email || !form?.elements.identifier?.checkValidity()) {
+    if (note) note.textContent = "Enter the exact email address the chairperson used for your invitation.";
+    form?.elements.identifier?.focus();
+    return;
+  }
+  if (password.length < 8) {
+    if (note) note.textContent = "Create a password with at least 8 characters.";
+    form?.elements.password?.focus();
+    return;
+  }
+  try {
+    const credential = await firebaseAuth.createUserWithEmailAndPassword(email, password);
+    await credential.user.sendEmailVerification();
+    if (note) note.textContent = "Account created. Open the verification email sent to " + email + ", verify it, then sign in here with your new password to accept the invitation.";
+  } catch (error) {
+    if (note) note.textContent = error.code === "auth/email-already-in-use"
+      ? "An account already exists for this email. Sign in with its password, then accept the invitation."
+      : error.message || "The account could not be created.";
+  }
+});
+
 document.querySelector("[data-firebase-setup]")?.addEventListener("click", async () => {
   const form = document.querySelector("[data-login-form]");
   const note = document.querySelector("[data-login-note]");
@@ -923,7 +946,19 @@ function updatePasswordSetupVisibility(user) {
   button.textContent = "Create password for your existing account";
 }
 
-firebaseAuth.onAuthStateChanged((user) => updatePasswordSetupVisibility(user));
+let presenceTimer = null;
+firebaseAuth.onAuthStateChanged(async (user) => {
+  updatePasswordSetupVisibility(user);
+  if (presenceTimer) clearInterval(presenceTimer);
+  presenceTimer = null;
+  if (user) {
+    const sendPresence = async () => {
+      try { await mtmmApi("presence", { method: "POST", body: JSON.stringify({}) }); } catch {}
+    };
+    await sendPresence();
+    presenceTimer = setInterval(sendPresence, 45000);
+  }
+});
 document.querySelector("[data-google-login]")?.addEventListener("click", async () => {
   const note = document.querySelector("[data-login-note]");
   const button = document.querySelector("[data-google-login]");
@@ -931,10 +966,12 @@ document.querySelector("[data-google-login]")?.addEventListener("click", async (
   if (note) note.textContent = "Opening Google sign-in…";
   try {
     await firebaseAuth.signInWithPopup(googleProvider);
+    await mtmmApi("members/claim", { method: "POST", body: JSON.stringify({}) });
     const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
     applyChairpersonProfile(profile);
     showView("chair-dashboard");
     await loadSavedPhotos();
+    await loadStoreMembers();
     if (note) note.textContent = "Signed in successfully with Google.";
   } catch (error) {
     if (note) note.textContent = error.message || "Google sign-in could not be completed.";

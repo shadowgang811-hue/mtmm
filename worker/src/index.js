@@ -197,7 +197,7 @@ async function firebaseIdentity(request, env) {
   const result = await response.json().catch(() => ({}));
   if (!response.ok || !Array.isArray(result.users) || !result.users[0]?.localId) return null;
   const user = result.users[0];
-  return { uid: user.localId, email: normalizeEmail(user.email), displayName: String(user.displayName || "") };
+  return { uid: user.localId, email: normalizeEmail(user.email), emailVerified: user.emailVerified === true, displayName: String(user.displayName || "") };
 }
 
 async function register(request, env) {
@@ -245,6 +245,96 @@ async function register(request, env) {
     user: { id: userId, fullName: chairName, phone, email, gender, role: "chairperson" },
     store: { id: storeId, name: storeName, location, status: "active" }
   }, 201);
+}
+
+async function requireMemberIdentity(request, env) {
+  const identity = await firebaseIdentity(request, env);
+  if (!identity || !identity.email) return { error: json({ error: "Sign in with a verified email address first." }, 401) };
+  return { identity };
+}
+
+async function memberInvite(request, env) {
+  const profile = await currentProfile(request, env);
+  if (!profile || profile.user.role !== "chairperson") return json({ error: "Only this store's chairperson can invite members." }, 403);
+  const body = await readJson(request);
+  const name = String(body.name || "").trim();
+  const phone = normalizePhone(body.phone);
+  const email = normalizeEmail(body.email);
+  const gender = String(body.gender || "").toLowerCase();
+  const role = String(body.role || "");
+  const position = String(body.position || "").trim();
+  if (name.length < 2 || name.length > 80) return json({ error: "Enter a valid full name." }, 400);
+  if (!/^\\+?[0-9]{7,15}$/.test(phone)) return json({ error: "Enter a valid phone number." }, 400);
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 190) return json({ error: "Enter a valid email address." }, 400);
+  if (!["male","female"].includes(gender)) return json({ error: "Select the member's gender." }, 400);
+  if (!["committee_member","trader"].includes(role)) return json({ error: "Choose a valid member role." }, 400);
+  if (role === "committee_member" && (!position || position.length > 60)) return json({ error: "Enter the committee position." }, 400);
+  const existing = await env.DB.prepare("SELECT id FROM users WHERE email = ? COLLATE NOCASE OR phone = ? LIMIT 1").bind(email, phone).first();
+  if (existing) return json({ error: "That email or phone number is already registered to an MTMM account." }, 409);
+  const duplicate = await env.DB.prepare("SELECT id FROM member_invitations WHERE email = ? COLLATE NOCASE AND status = 'invited' LIMIT 1").bind(email).first();
+  if (duplicate) return json({ error: "An active invitation already exists for this email." }, 409);
+  const id = crypto.randomUUID();
+  await env.DB.prepare(`INSERT INTO member_invitations (id, store_id, full_name, phone, email, gender, role, position, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'invited')`).bind(id, profile.store.id, name, phone, email, gender, role, position || null).run();
+  return json({ member: { id, name, phone, email, gender, role, position, status: "invited", online: false } }, 201);
+}
+
+async function memberClaim(request, env) {
+  const auth = await requireMemberIdentity(request, env);
+  if (auth.error) return auth.error;
+  const { identity } = auth;
+  if (!identity.emailVerified) return json({ error: "Verify your email from the Firebase verification message, then sign in again to accept your MTMM invitation." }, 403);
+  const invitation = await env.DB.prepare(`SELECT id, store_id, full_name, phone, email, gender, role, position
+    FROM member_invitations WHERE email = ? COLLATE NOCASE AND status = 'invited' LIMIT 1`).bind(identity.email).first();
+  if (!invitation) return json({ claimed: false }, 200);
+  const existing = await env.DB.prepare("SELECT id, firebase_uid FROM users WHERE email = ? COLLATE NOCASE OR phone = ? LIMIT 1")
+    .bind(identity.email, invitation.phone).first();
+  if (existing && existing.firebase_uid && existing.firebase_uid !== identity.uid) return json({ error: "This invitation is already linked to another Firebase account." }, 409);
+  const userId = existing?.id || crypto.randomUUID();
+  try {
+    if (existing) {
+      await env.DB.prepare("UPDATE users SET firebase_uid = ?, full_name = ?, phone = ?, gender = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND (firebase_uid IS NULL OR firebase_uid = ?)")
+        .bind(identity.uid, invitation.full_name, invitation.phone, invitation.gender, userId, identity.uid).run();
+    } else {
+      await env.DB.prepare("INSERT INTO users (id, full_name, phone, email, gender, firebase_uid) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(userId, invitation.full_name, invitation.phone, invitation.email, invitation.gender, identity.uid).run();
+    }
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO store_members (id, store_id, user_id, role, status, last_seen_at) VALUES (?, ?, ?, ?, 'active', strftime('%Y-%m-%dT%H:%M:%fZ','now'))")
+        .bind(crypto.randomUUID(), invitation.store_id, userId, invitation.role),
+      env.DB.prepare("UPDATE member_invitations SET status = 'accepted', firebase_uid = ?, accepted_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND status = 'invited'")
+        .bind(identity.uid, invitation.id)
+    ]);
+  } catch (error) {
+    if (/unique|constraint/i.test(String(error?.message || ""))) return json({ error: "This email or phone is already linked to another MTMM account." }, 409);
+    throw error;
+  }
+  return json({ claimed: true, role: invitation.role }, 200);
+}
+
+async function memberList(request, env) {
+  const profile = await currentProfile(request, env);
+  if (!profile || profile.user.role !== "chairperson") return json({ error: "Only the chairperson can view this store's member list." }, 403);
+  const { results = [] } = await env.DB.prepare(`SELECT mi.id, mi.full_name AS name, mi.phone, mi.email, mi.gender,
+      mi.role, mi.position, mi.status, sm.last_seen_at
+    FROM member_invitations mi
+    LEFT JOIN users u ON u.email = mi.email COLLATE NOCASE
+    LEFT JOIN store_members sm ON sm.store_id = mi.store_id AND sm.user_id = u.id
+    WHERE mi.store_id = ? AND mi.status IN ('invited','accepted')
+    ORDER BY mi.created_at DESC`).bind(profile.store.id).all();
+  const now = Date.now();
+  return json({ members: results.map((m) => ({ ...m, online: m.status === "accepted" && m.last_seen_at && now - Date.parse(m.last_seen_at) < 120000 })) });
+}
+
+async function memberPresence(request, env) {
+  const auth = await requireMemberIdentity(request, env);
+  if (auth.error) return auth.error;
+  const { identity } = auth;
+  if (!identity.emailVerified) return json({ error: "Verify your email before using MTMM." }, 403);
+  const user = await env.DB.prepare("SELECT id FROM users WHERE firebase_uid = ? AND status = 'active'").bind(identity.uid).first();
+  if (!user) return json({ success: false }, 200);
+  await env.DB.prepare("UPDATE store_members SET last_seen_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE user_id = ? AND status = 'active'").bind(user.id).run();
+  return json({ success: true });
 }
 
 async function login(request, env) {
@@ -298,6 +388,10 @@ export default {
     try {
       let response;
       if (url.pathname === "/register" && request.method === "POST") response = await register(request, env);
+      else if (url.pathname === "/members/invite" && request.method === "POST") response = await memberInvite(request, env);
+      else if (url.pathname === "/members/claim" && request.method === "POST") response = await memberClaim(request, env);
+      else if (url.pathname === "/members" && request.method === "GET") response = await memberList(request, env);
+      else if (url.pathname === "/presence" && request.method === "POST") response = await memberPresence(request, env);
       else if (url.pathname === "/media/upload" && request.method === "POST") response = await mediaUpload(request, env);
       else if (url.pathname === "/media/store" && request.method === "GET") response = await mediaGet(request, env, "store");
       else if (url.pathname === "/media/chair" && request.method === "GET") response = await mediaGet(request, env, "chair");
