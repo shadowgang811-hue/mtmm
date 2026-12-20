@@ -20,7 +20,7 @@ function chooseLoginRole(role) {
   const heading = document.querySelector("[data-login-heading]");
   const description = document.querySelector("[data-login-description]");
   if (label) label.textContent = loginRoleLabels[role];
-  if (heading) heading.innerHTML = role === "chairperson" ? "Welcome<br>back." : role === "committee_member" ? "Committee<br>access." : "Trader<br>access.";
+  if (heading) heading.textContent = role === "chairperson" ? "Welcome back, Chairperson." : role === "committee_member" ? "Welcome back, Committee Member." : "Welcome back, Trader.";
   if (description) description.textContent = role === "chairperson" ? "Sign in to manage your store and team." : "Sign in with the email invited by your chairperson.";
   const google = document.querySelector("[data-google-login]");
   const setup = document.querySelector("[data-firebase-setup]");
