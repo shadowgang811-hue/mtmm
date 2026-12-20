@@ -933,6 +933,7 @@ if (loginForm) {
 document.querySelector("[data-member-signup]")?.addEventListener("click", async () => {
   const form = document.querySelector("[data-login-form]");
   const note = document.querySelector("[data-login-note]");
+  const button = document.querySelector("[data-member-signup]");
   const email = String(form?.elements.identifier?.value || "").trim().toLowerCase();
   const password = String(form?.elements.password?.value || "");
   if (!email || !form?.elements.identifier?.checkValidity()) {
@@ -945,18 +946,52 @@ document.querySelector("[data-member-signup]")?.addEventListener("click", async 
     form?.elements.password?.focus();
     return;
   }
+  if (button) button.disabled = true;
+  if (note) note.textContent = "Setting up your invited MTMM account…";
   try {
-    const credential = await firebaseAuth.createUserWithEmailAndPassword(email, password);
-    await credential.user.sendEmailVerification();
+    let user;
+    try {
+      const credential = await firebaseAuth.createUserWithEmailAndPassword(email, password);
+      user = credential.user;
+    } catch (createError) {
+      if (createError.code !== "auth/email-already-in-use") throw createError;
+      // An existing Google-only Firebase identity can be given the password
+      // chosen here, but only after the user proves ownership with Google.
+      const googleResult = await firebaseAuth.signInWithPopup(googleProvider);
+      user = googleResult.user;
+      if (String(user.email || "").toLowerCase() !== email) {
+        await firebaseAuth.signOut();
+        throw new Error("The Google account you selected does not match the invitation email. Please try again with the invited email.");
+      }
+      const hasPassword = (user.providerData || []).some((provider) => provider.providerId === "password");
+      if (hasPassword) {
+        await firebaseAuth.signOut();
+        const existingCredential = await firebaseAuth.signInWithEmailAndPassword(email, password);
+        user = existingCredential.user;
+      } else {
+        const passwordCredential = firebase.auth.EmailAuthProvider.credential(email, password);
+        await user.linkWithCredential(passwordCredential);
+      }
+    }
+    if (!user.emailVerified) await user.sendEmailVerification();
     await firebaseAuth.signOut();
-    if (note) note.textContent = "Account created. Open the verification email sent to " + email + ", verify it, then return and sign in with your new password to accept the invitation.";
+    if (note) note.textContent = "Your password is set. Check the verification email sent to " + email + ", verify it, then sign in with your password to accept the invitation.";
   } catch (error) {
-    if (note) note.textContent = error.code === "auth/email-already-in-use"
-      ? "An account already exists for this email. Sign in with its password, then accept the invitation."
-      : error.message || "The account could not be created.";
+    if (note) {
+      if (error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
+        note.textContent = "This email already has a password account. Enter its existing password to continue, or use Firebase password recovery if you have forgotten it.";
+      } else if (error.code === "auth/account-exists-with-different-credential") {
+        note.textContent = "This email already uses another sign-in method. Sign in with that method first, then contact the chairperson if you still cannot accept the invitation.";
+      } else if (error.code === "auth/credential-already-in-use" || error.code === "auth/provider-already-linked") {
+        note.textContent = "That password is already connected to an account. Sign in with the existing account to accept the invitation.";
+      } else {
+        note.textContent = error.message || "The invited account could not be set up. Please try again.";
+      }
+    }
+  } finally {
+    if (button) button.disabled = false;
   }
 });
-
 document.querySelector("[data-firebase-setup]")?.addEventListener("click", async () => {
   const form = document.querySelector("[data-login-form]");
   const note = document.querySelector("[data-login-note]");
