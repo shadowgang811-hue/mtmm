@@ -856,13 +856,54 @@ if (loginForm) {
       if (note) note.textContent = "Signed in successfully.";
     } catch (error) {
       if (note) note.textContent = error.code === "auth/user-not-found" || error.code === "auth/invalid-credential"
-        ? "Firebase did not accept those details. For an older MTMM account, use Google with the same email or set up its Firebase password."
+        ? "Firebase could not sign you in. If this is your existing MTMM email, use Google or choose Set up Firebase password below."
         : error.message || "We could not sign you in.";
     } finally {
       if (button) { button.disabled = false; button.textContent = original; }
     }
   });
 }
+document.querySelector("[data-firebase-setup]")?.addEventListener("click", async () => {
+  const form = document.querySelector("[data-login-form]");
+  const note = document.querySelector("[data-login-note]");
+  const button = document.querySelector("[data-firebase-setup]");
+  const email = String(form?.elements.identifier?.value || "").trim().toLowerCase();
+  const password = String(form?.elements.password?.value || "");
+  if (!email || !form?.elements.identifier?.checkValidity()) {
+    if (note) note.textContent = "Enter the email address already used for your MTMM account.";
+    form?.elements.identifier?.focus();
+    return;
+  }
+  if (password.length < 8) {
+    if (note) note.textContent = "Enter a new Firebase password with at least 8 characters.";
+    form?.elements.password?.focus();
+    return;
+  }
+  if (button) { button.disabled = true; button.textContent = "Setting up Firebase…"; }
+  if (note) note.textContent = "Creating your Firebase login and connecting your existing MTMM profile…";
+  try {
+    await firebaseAuth.createUserWithEmailAndPassword(email, password);
+    const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
+    applyChairpersonProfile(profile);
+    showView("chair-dashboard");
+    await loadSavedPhotos();
+    form.reset();
+    if (note) note.textContent = "Your Firebase login is ready. Your existing MTMM profile has been connected.";
+  } catch (error) {
+    if (note) {
+      if (error.code === "auth/email-already-in-use") {
+        note.textContent = "A Firebase login already exists for this email. Use Continue or Continue with Google instead.";
+      } else if (error.code === "auth/weak-password") {
+        note.textContent = "Choose a stronger password with at least 8 characters.";
+      } else {
+        note.textContent = error.message || "Firebase account setup could not be completed.";
+      }
+    }
+  } finally {
+    if (button) { button.disabled = false; button.textContent = "Set up Firebase password for existing account"; }
+  }
+});
+
 document.querySelector("[data-google-login]")?.addEventListener("click", async () => {
   const note = document.querySelector("[data-login-note]");
   const button = document.querySelector("[data-google-login]");
