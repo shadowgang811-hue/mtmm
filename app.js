@@ -424,6 +424,18 @@ async function loadStoreMembers() {
   traders.splice(0, traders.length, ...result.members.filter((m) => m.role === "trader"));
   renderCommitteeMembers();
   renderTraders();
+  if (!memberRefreshTimer && firebaseAuth.currentUser) {
+    memberRefreshTimer = setInterval(async () => {
+      if (!firebaseAuth.currentUser) return;
+      try {
+        const latest = await mtmmApi("members");
+        committeeMembers.splice(0, committeeMembers.length, ...latest.members.filter((m) => m.role === "committee_member"));
+        traders.splice(0, traders.length, ...latest.members.filter((m) => m.role === "trader"));
+        renderCommitteeMembers();
+        renderTraders();
+      } catch {}
+    }, 45000);
+  }
 }
 
 function renderCommitteeMembers() {
@@ -890,7 +902,8 @@ document.querySelector("[data-member-signup]")?.addEventListener("click", async 
   try {
     const credential = await firebaseAuth.createUserWithEmailAndPassword(email, password);
     await credential.user.sendEmailVerification();
-    if (note) note.textContent = "Account created. Open the verification email sent to " + email + ", verify it, then sign in here with your new password to accept the invitation.";
+    await firebaseAuth.signOut();
+    if (note) note.textContent = "Account created. Open the verification email sent to " + email + ", verify it, then return and sign in with your new password to accept the invitation.";
   } catch (error) {
     if (note) note.textContent = error.code === "auth/email-already-in-use"
       ? "An account already exists for this email. Sign in with its password, then accept the invitation."
@@ -959,10 +972,13 @@ function updatePasswordSetupVisibility(user) {
 }
 
 let presenceTimer = null;
+let memberRefreshTimer = null;
 firebaseAuth.onAuthStateChanged(async (user) => {
   updatePasswordSetupVisibility(user);
   if (presenceTimer) clearInterval(presenceTimer);
+  if (memberRefreshTimer) clearInterval(memberRefreshTimer);
   presenceTimer = null;
+  memberRefreshTimer = null;
   if (user) {
     const sendPresence = async () => {
       try { await mtmmApi("presence", { method: "POST", body: JSON.stringify({}) }); } catch {}
