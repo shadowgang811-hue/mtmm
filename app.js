@@ -381,10 +381,10 @@ if (onboardingForm) {
     const gender = onboardingForm.elements.memberGender.value;
     const position = onboardingForm.elements.memberPosition.value.trim();
     const note = document.querySelector(".dashboard-preview-note");
-    if (!name || !phone || !email || !gender || !memberPhotoData || (onboardingRole === "committee" && !position)) {
+    if (!name || !phone || !email || !gender || (onboardingRole === "committee" && !position)) {
       if (note) note.textContent = onboardingRole === "committee"
-        ? "Please complete the position, full name, phone, email, gender and profile photo."
-        : "Please complete the trader's full name, phone, email, gender and profile photo.";
+        ? "Please complete the position, full name, phone, email and gender."
+        : "Please complete the trader's full name, phone, email and gender.";
       return;
     }
     const submit = onboardingForm.querySelector('[data-onboard-submit]');
@@ -439,6 +439,7 @@ function renderCommitteeMembers() {
     avatar.className = "committee-member-avatar";
     avatar.src = member.photo || "";
     avatar.alt = member.name;
+    avatar.hidden = !member.photo;
     const details = document.createElement("div");
     details.className = "committee-member-details";
     const name = document.createElement("strong");
@@ -473,6 +474,7 @@ function renderTraders() {
     avatar.className = "committee-member-avatar";
     avatar.src = trader.photo || "";
     avatar.alt = trader.name + " profile";
+    avatar.hidden = !trader.photo;
     const details = document.createElement("div");
     details.className = "committee-member-details";
     const name = document.createElement("strong");
@@ -845,10 +847,20 @@ if (loginForm) {
       );
       await mtmmApi("members/claim", { method: "POST", body: JSON.stringify({}) });
       const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
-      applyChairpersonProfile(profile);
-      showView("chair-dashboard");
-      await loadSavedPhotos();
-      await loadStoreMembers();
+      if (profile.user.role === "chairperson") {
+        applyChairpersonProfile(profile);
+        showView("chair-dashboard");
+        await loadSavedPhotos();
+        await loadStoreMembers();
+      } else {
+        const heading = document.querySelector("[data-member-home-title]");
+        const store = document.querySelector("[data-member-home-store]");
+        const role = document.querySelector("[data-member-home-role]");
+        if (heading) heading.textContent = "Welcome, " + profile.user.fullName;
+        if (store) store.textContent = profile.store.name + " · " + profile.store.location;
+        if (role) role.textContent = profile.user.role === "trader" ? "TRADER ACCOUNT" : "COMMITTEE MEMBER";
+        showView("member-home");
+      }
       loginForm.reset();
       if (note) note.textContent = "Signed in successfully.";
     } catch (error) {
@@ -968,6 +980,7 @@ document.querySelector("[data-google-login]")?.addEventListener("click", async (
     await firebaseAuth.signInWithPopup(googleProvider);
     await mtmmApi("members/claim", { method: "POST", body: JSON.stringify({}) });
     const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
+    if (profile.user.role !== "chairperson") throw new Error("Use your MTMM email and password to sign in to a trader or committee account.");
     applyChairpersonProfile(profile);
     showView("chair-dashboard");
     await loadSavedPhotos();
@@ -1040,3 +1053,5 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
     });
   });
 }
+
+document.querySelector("[data-member-logout]")?.addEventListener("click", async () => { await firebaseAuth.signOut(); showView("login"); });

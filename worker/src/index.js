@@ -287,9 +287,11 @@ async function memberClaim(request, env) {
   const invitation = await env.DB.prepare(`SELECT id, store_id, full_name, phone, email, gender, role, position
     FROM member_invitations WHERE email = ? COLLATE NOCASE AND status = 'invited' LIMIT 1`).bind(identity.email).first();
   if (!invitation) return json({ claimed: false }, 200);
-  const existing = await env.DB.prepare("SELECT id, firebase_uid FROM users WHERE email = ? COLLATE NOCASE OR phone = ? LIMIT 1")
-    .bind(identity.email, invitation.phone).first();
-  if (existing && existing.firebase_uid && existing.firebase_uid !== identity.uid) return json({ error: "This invitation is already linked to another Firebase account." }, 409);
+  const existingByEmail = await env.DB.prepare("SELECT id, firebase_uid FROM users WHERE email = ? COLLATE NOCASE LIMIT 1").bind(identity.email).first();
+  const existingByPhone = await env.DB.prepare("SELECT id FROM users WHERE phone = ? LIMIT 1").bind(invitation.phone).first();
+  if (existingByPhone && (!existingByEmail || existingByPhone.id !== existingByEmail.id)) return json({ error: "This phone number is already linked to a different MTMM account. Please contact the chairperson." }, 409);
+  if (existingByEmail?.firebase_uid && existingByEmail.firebase_uid !== identity.uid) return json({ error: "This invitation is already linked to another Firebase account." }, 409);
+  const existing = existingByEmail;
   const userId = existing?.id || crypto.randomUUID();
   try {
     if (existing) {
