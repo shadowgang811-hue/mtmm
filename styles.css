@@ -767,3 +767,29 @@ body.chair-dashboard-body>.site-footer{display:none}
  .instruction-modal-actions{display:grid;grid-template-columns:1fr 1fr}
  .instruction-modal-actions button{padding:0 8px}
 }
+
+
+/* Keep authentication actions readable on the light entry panel. */
+.login-form .google-auth-button,
+.login-form [data-firebase-setup],
+.store-setup-mode .google-auth-button {
+  background: #ffffff;
+  border: 1px solid #9aa797;
+  color: #20352a;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(20, 40, 28, .08);
+}
+.login-form .google-auth-button:hover,
+.login-form [data-firebase-setup]:hover,
+.store-setup-mode .google-auth-button:hover {
+  background: #edf3e9;
+  border-color: #526b58;
+  color: #17251f;
+}
+.login-form [data-firebase-setup][hidden] { display: none; }
+.login-form .google-auth-button:disabled,
+.login-form [data-firebase-setup]:disabled,
+.store-setup-mode .google-auth-button:disabled {
+  opacity: .65;
+  cursor: wait;
+}

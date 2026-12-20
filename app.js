@@ -870,40 +870,60 @@ document.querySelector("[data-firebase-setup]")?.addEventListener("click", async
   const email = String(form?.elements.identifier?.value || "").trim().toLowerCase();
   const password = String(form?.elements.password?.value || "");
   if (!email || !form?.elements.identifier?.checkValidity()) {
-    if (note) note.textContent = "Enter the email address already used for your MTMM account.";
+    if (note) note.textContent = "Enter the Google email address for your existing MTMM account.";
     form?.elements.identifier?.focus();
     return;
   }
   if (password.length < 8) {
-    if (note) note.textContent = "Enter a new Firebase password with at least 8 characters.";
+    if (note) note.textContent = "Enter a new password with at least 8 characters.";
     form?.elements.password?.focus();
     return;
   }
-  if (button) { button.disabled = true; button.textContent = "Setting up Firebase…"; }
-  if (note) note.textContent = "Creating your Firebase login and connecting your existing MTMM profile…";
+  if (button) { button.disabled = true; button.textContent = "Connecting password…"; }
+  if (note) note.textContent = "Sign in with Google first. MTMM will add the password to that same account.";
   try {
-    await firebaseAuth.createUserWithEmailAndPassword(email, password);
+    const result = await firebaseAuth.signInWithPopup(googleProvider);
+    const user = result.user;
+    if (String(user.email || "").toLowerCase() !== email) {
+      await firebaseAuth.signOut();
+      throw new Error("The Google account you selected does not match the email entered above. Please try again with the correct Google account.");
+    }
+    const hasPassword = (user.providerData || []).some((provider) => provider.providerId === "password");
+    if (!hasPassword) {
+      const credential = firebase.auth.EmailAuthProvider.credential(email, password);
+      await user.linkWithCredential(credential);
+    }
     const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
     applyChairpersonProfile(profile);
     showView("chair-dashboard");
     await loadSavedPhotos();
     form.reset();
-    if (note) note.textContent = "Your Firebase login is ready. Your existing MTMM profile has been connected.";
+    if (note) note.textContent = hasPassword
+      ? "This account already has a password. You can sign in with either Google or email and password."
+      : "Password added successfully to your Google account. You can now use either sign-in method.";
+    updatePasswordSetupVisibility(user);
   } catch (error) {
     if (note) {
-      if (error.code === "auth/email-already-in-use") {
-        note.textContent = "A Firebase login already exists for this email. Use Continue or Continue with Google instead.";
-      } else if (error.code === "auth/weak-password") {
-        note.textContent = "Choose a stronger password with at least 8 characters.";
-      } else {
-        note.textContent = error.message || "Firebase account setup could not be completed.";
-      }
+      if (error.code === "auth/weak-password") note.textContent = "Choose a stronger password with at least 8 characters.";
+      else if (error.code === "auth/provider-already-linked") note.textContent = "A password is already connected to this account. Use email and password to sign in.";
+      else if (error.code === "auth/credential-already-in-use" || error.code === "auth/email-already-in-use") note.textContent = "That password sign-in is already attached to another Firebase account. Contact MTMM support so the accounts can be checked safely.";
+      else note.textContent = error.message || "Password setup could not be completed.";
     }
   } finally {
-    if (button) { button.disabled = false; button.textContent = "Set up Firebase password for existing account"; }
+    updatePasswordSetupVisibility(firebaseAuth.currentUser);
+    if (button) { button.disabled = false; }
   }
 });
 
+function updatePasswordSetupVisibility(user) {
+  const button = document.querySelector("[data-firebase-setup]");
+  if (!button) return;
+  const hasPassword = !!user && (user.providerData || []).some((provider) => provider.providerId === "password");
+  button.hidden = hasPassword;
+  button.textContent = "Create password for your existing account";
+}
+
+firebaseAuth.onAuthStateChanged((user) => updatePasswordSetupVisibility(user));
 document.querySelector("[data-google-login]")?.addEventListener("click", async () => {
   const note = document.querySelector("[data-login-note]");
   const button = document.querySelector("[data-google-login]");
