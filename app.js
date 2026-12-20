@@ -978,7 +978,6 @@ document.querySelector("[data-google-login]")?.addEventListener("click", async (
   if (note) note.textContent = "Opening Google sign-in…";
   try {
     await firebaseAuth.signInWithPopup(googleProvider);
-    await mtmmApi("members/claim", { method: "POST", body: JSON.stringify({}) });
     const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
     if (profile.user.role !== "chairperson") throw new Error("Use your MTMM email and password to sign in to a trader or committee account.");
     applyChairpersonProfile(profile);
