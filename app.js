@@ -11,6 +11,27 @@ const firebaseAuth = firebase.auth();
 const googleProvider = new firebase.auth.GoogleAuthProvider();
 
 const views = [...document.querySelectorAll("[data-view]")];
+let selectedLoginRole = "chairperson";
+const loginRoleLabels = {chairperson:"CHAIRPERSON",committee_member:"COMMITTEE MEMBER",trader:"TRADER"};
+function chooseLoginRole(role) {
+  if (!loginRoleLabels[role]) return;
+  selectedLoginRole = role;
+  const label = document.querySelector("[data-login-role-label]");
+  const heading = document.querySelector("[data-login-heading]");
+  const description = document.querySelector("[data-login-description]");
+  if (label) label.textContent = loginRoleLabels[role];
+  if (heading) heading.innerHTML = role === "chairperson" ? "Welcome<br>back." : role === "committee_member" ? "Committee<br>access." : "Trader<br>access.";
+  if (description) description.textContent = role === "chairperson" ? "Sign in to manage your store and team." : "Sign in with the email invited by your chairperson.";
+  const google = document.querySelector("[data-google-login]");
+  const setup = document.querySelector("[data-firebase-setup]");
+  const signup = document.querySelector("[data-member-signup]");
+  if (google) google.hidden = role !== "chairperson";
+  if (setup) setup.hidden = role !== "chairperson";
+  if (signup) signup.hidden = role === "chairperson";
+  const note = document.querySelector("[data-login-note]");
+  if (note) note.textContent = role === "chairperson" ? "Use your chairperson email and password or Google account." : "Use the exact email invited by your chairperson. First-time members can create their password below.";
+}
+document.querySelectorAll("[data-login-role]").forEach((button) => button.addEventListener("click", () => { chooseLoginRole(button.dataset.loginRole); showView("login"); }));
 
 function showView(name) {
   views.forEach((view) => view.classList.toggle("is-active", view.dataset.view === name));
@@ -859,6 +880,10 @@ if (loginForm) {
       );
       await mtmmApi("members/claim", { method: "POST", body: JSON.stringify({}) });
       const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
+      if (profile.user.role !== selectedLoginRole) {
+        await firebaseAuth.signOut();
+        throw new Error("This account is registered as " + (loginRoleLabels[profile.user.role] || profile.user.role) + ". Please choose the correct Log in as option.");
+      }
       if (profile.user.role === "chairperson") {
         applyChairpersonProfile(profile);
         showView("chair-dashboard");
@@ -995,7 +1020,10 @@ document.querySelector("[data-google-login]")?.addEventListener("click", async (
   try {
     await firebaseAuth.signInWithPopup(googleProvider);
     const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
-    if (profile.user.role !== "chairperson") throw new Error("Use your MTMM email and password to sign in to a trader or committee account.");
+    if (selectedLoginRole !== "chairperson" || profile.user.role !== selectedLoginRole) {
+      await firebaseAuth.signOut();
+      throw new Error("Google sign-in is currently available for chairperson accounts. Choose the correct Log in as option.");
+    }
     applyChairpersonProfile(profile);
     showView("chair-dashboard");
     await loadSavedPhotos();

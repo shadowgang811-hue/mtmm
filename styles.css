@@ -793,3 +793,7 @@ body.chair-dashboard-body>.site-footer{display:none}
   opacity: .65;
   cursor: wait;
 }
+
+/* Role-first sign-in: separate, responsive account selection. */
+.login-as-view h2{margin-bottom:10px}.login-role-list{display:grid;gap:10px;margin-top:20px}.login-role-list .role-button{min-height:76px;background:#fff;border:1px solid #e1e6dc;border-radius:10px;padding:13px 15px;text-align:left}.login-role-list .role-button:hover,.login-role-list .role-button:focus-visible{border-color:#71886e;background:#f4f7f0;outline:none}.login-role-list .role-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#edf2e9;color:#294735;font-size:22px;flex:0 0 42px}.login-role-list .role-text strong{color:#243d2e;font-size:13px}.login-role-list .role-text small{font-size:10px}.login-role-list .role-arrow{margin-left:auto}.login-as-view .selection-note{margin-top:14px}.login-form [hidden]{display:none!important}
+@media(max-width:700px){.login-as-view{padding-top:35px}.login-role-list{gap:9px}.login-role-list .role-button{min-height:72px}}

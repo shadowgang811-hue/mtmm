@@ -46,7 +46,7 @@
         <p class="intro">One connected place for market traders, stores and the people they serve. Discover products, connect with sellers and grow through a stronger trading community.</p>
         <div class="hero-actions">
           <button class="btn btn-primary" type="button" data-show="create">Create account <span aria-hidden="true">↗</span></button>
-          <button class="btn btn-quiet" type="button" data-show="login">Log in</button>
+          <button class="btn btn-quiet" type="button" data-show="login-as">Log in</button>
         </div>
         <div class="hero-foot"><span class="foot-line"></span><span>BUILT FOR THE WAY AFRICA TRADES</span></div>
       </div>
@@ -62,7 +62,7 @@
         <h2>Your market.<br>In your hands.</h2>
         <p class="panel-copy">Join a growing network connecting customers, traders and stores across markets.</p>
         <button class="btn btn-panel" type="button" data-show="create">Create account <span aria-hidden="true">→</span></button>
-        <button class="text-action" type="button" data-show="login">Already a member? <strong>Log in</strong></button>
+        <button class="text-action" type="button" data-show="login-as">Already a member? <strong>Log in</strong></button>
         <div class="panel-bottom"><span>MTMM</span><span>TRADING MADE CONNECTED</span></div>
       </div>
       <div class="view" data-view="create">
@@ -353,11 +353,24 @@
         <p>Your account is connected to your store. Store tools for your role will appear here as they are enabled.</p>
         <button class="btn btn-panel" type="button" data-member-logout>Sign out</button>
       </div>
-      <div class="view" data-view="login">
+      <div class="view login-as-view" data-view="login-as">
         <button class="back-action" type="button" data-show="home"><span aria-hidden="true">←</span> Back</button>
-        <div class="step-label">MEMBER ACCESS</div>
-        <h2>Welcome<br>back.</h2>
-        <p class="panel-copy">Sign in to continue to your MTMM account.</p>
+        <div class="step-label">SECURE MEMBER ACCESS <span>01 / 02</span></div>
+        <h2>Log in<br>as.</h2>
+        <p class="panel-copy">Choose the MTMM role for the account you want to access. Your account can be used on different phones and computers.</p>
+        <div class="role-list login-role-list">
+          <button class="role-button" type="button" data-login-role="chairperson"><span class="role-icon" aria-hidden="true">⌂</span><span class="role-text"><strong>Chairperson</strong><small>Manage your store and team</small></span><span class="role-arrow" aria-hidden="true">→</span></button>
+          <button class="role-button" type="button" data-login-role="committee_member"><span class="role-icon" aria-hidden="true">✦</span><span class="role-text"><strong>Committee Member</strong><small>Access your committee membership</small></span><span class="role-arrow" aria-hidden="true">→</span></button>
+          <button class="role-button" type="button" data-login-role="trader"><span class="role-icon" aria-hidden="true">▤</span><span class="role-text"><strong>Trader</strong><small>Access your registered store account</small></span><span class="role-arrow" aria-hidden="true">→</span></button>
+        </div>
+        <p class="selection-note">Select the role connected to your MTMM account. Your actual access is verified securely after sign-in.</p>
+        <div class="panel-bottom"><span>MTMM</span><span>ONE ACCOUNT · YOUR DEVICES</span></div>
+      </div>
+      <div class="view" data-view="login">
+        <button class="back-action" type="button" data-show="login-as"><span aria-hidden="true">←</span> Change account type</button>
+        <div class="step-label">MEMBER ACCESS <span data-login-role-label>CHAIRPERSON</span></div>
+        <h2 data-login-heading>Welcome<br>back.</h2>
+        <p class="panel-copy" data-login-description>Sign in to your chairperson account.</p>
         <form class="login-form" data-login-form>
           <label for="identifier">Email address</label><input id="identifier" name="identifier" type="email" autocomplete="username" placeholder="name@example.com" required>
           <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
