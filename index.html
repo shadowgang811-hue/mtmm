@@ -238,6 +238,18 @@
         </div>
         <div class="dashboard-preview-note">Preview only — account creation, messaging and live presence tracking will be connected to the secure backend in a later stage.</div>
         <button class="back-action dashboard-back" type="button" data-show="create">← Return to account types</button>
+        <div class="photo-options-backdrop" data-chair-account-options hidden>
+          <div class="photo-options-card" role="dialog" aria-modal="true" aria-labelledby="chair-account-options-title">
+            <button type="button" class="photo-options-close" data-chair-account-close aria-label="Close">×</button>
+            <span class="photo-options-kicker">ACCOUNT SETTINGS</span>
+            <h3 id="chair-account-options-title">Chairperson account</h3>
+            <p>Choose what you would like to do.</p>
+            <div class="photo-choice-row">
+              <button type="button" class="photo-choice" data-account-delete><span>×</span><strong>Delete account</strong><small>Permanently remove this store and its records</small></button>
+              <button type="button" class="photo-choice" data-account-change-photo><span>✎</span><strong>Change photo</strong><small>Update your chairperson picture</small></button>
+            </div>
+          </div>
+        </div>
         <div class="photo-options-backdrop" data-chair-photo-options hidden>
           <div class="photo-options-card" role="dialog" aria-modal="true" aria-labelledby="chair-photo-options-title">
             <button type="button" class="photo-options-close" data-photo-options-close aria-label="Close">×</button>

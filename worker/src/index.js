@@ -368,6 +368,47 @@ async function login(request, env) {
   }, 200);
 }
 
+async function deleteChairpersonAccount(request, env) {
+  const authorization = request.headers.get("Authorization") || "";
+  const tokenMatch = /^Bearer\s+(.+)$/i.exec(authorization);
+  if (!tokenMatch) return json({ error: "Sign in again before deleting this account." }, 401);
+  const profile = await currentProfile(request, env);
+  if (!profile || profile.user.role !== "chairperson") return json({ error: "Only the store chairperson can delete this account." }, 403);
+  const body = await readJson(request);
+  if (body.confirm !== true) return json({ error: "Account deletion was not confirmed." }, 400);
+
+  const firebaseResponse = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:delete?key=" + encodeURIComponent(env.FIREBASE_API_KEY), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken: tokenMatch[1] })
+  });
+  if (!firebaseResponse.ok) {
+    const failure = await firebaseResponse.json().catch(() => ({}));
+    const code = String(failure.error?.message || "");
+    if (code.includes("TOKEN_EXPIRED") || code.includes("CREDENTIAL_TOO_OLD_LOGIN_AGAIN")) {
+      return json({ error: "For security, please sign out, sign in again, and repeat account deletion." }, 401);
+    }
+    return json({ error: "Firebase could not securely delete this sign-in. No MTMM database records were removed." }, 502);
+  }
+
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM stores WHERE id = ?").bind(profile.store.id),
+    env.DB.prepare("DELETE FROM users WHERE id = ?").bind(profile.user.id)
+  ]);
+  for (const [prefix, ownerId, kind] of [["stores/", profile.store.id, "store"], ["users/", profile.user.id, "chair"]]) {
+    for (const extension of ["jpg", "png", "webp"]) {
+      try {
+        await b2ObjectRequest(env, "DELETE", prefix + ownerId + "/" + kind + "." + extension);
+      } catch (error) {
+        if (!String(error?.message || "").includes("(404)") && !String(error?.message || "").includes("configuration is incomplete")) {
+          console.error("MTMM photo cleanup failed:", error?.message || String(error));
+        }
+      }
+    }
+  }
+  return json({ success: true, deleted: true });
+}
+
 async function logout() {
   // The client clears the Firebase session with firebaseAuth.signOut().
   return json({ success: true });
@@ -397,6 +438,7 @@ export default {
       else if (url.pathname === "/media/store" && request.method === "GET") response = await mediaGet(request, env, "store");
       else if (url.pathname === "/media/chair" && request.method === "GET") response = await mediaGet(request, env, "chair");
       else if (url.pathname === "/login" && request.method === "POST") response = await login(request, env);
+      else if (url.pathname === "/account/delete" && request.method === "POST") response = await deleteChairpersonAccount(request, env);
       else if (url.pathname === "/logout" && request.method === "POST") response = await logout(request, env);
       else if (url.pathname === "/me" && request.method === "GET") {
         const profile = await currentProfile(request, env);

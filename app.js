@@ -795,12 +795,33 @@ dashboardStorePhotoInput?.addEventListener("change", async () => {
 
 const chairPhotoTrigger = document.querySelector("[data-chair-photo-trigger]");
 const chairPhotoOptions = document.querySelector("[data-chair-photo-options]");
-const openChairPhotoOptions = () => { chairPhotoOptions.hidden = false; };
+const chairAccountOptions = document.querySelector("[data-chair-account-options]");
+const openChairPhotoOptions = () => { if (chairPhotoOptions) chairPhotoOptions.hidden = false; };
+const openChairAccountOptions = () => { if (chairAccountOptions) chairAccountOptions.hidden = false; };
 chairPhotoTrigger?.addEventListener("click", (event) => {
-  if (event.detail >= 2) openChairPhotoOptions();
+  if (event.detail >= 2) openChairAccountOptions();
 });
 chairPhotoTrigger?.addEventListener("keydown", (event) => {
-  if (event.key === "Enter" || event.key === " ") openChairPhotoOptions();
+  if (event.key === "Enter" || event.key === " ") openChairAccountOptions();
+});
+document.querySelector("[data-chair-account-close]")?.addEventListener("click", () => { chairAccountOptions.hidden = true; });
+chairAccountOptions?.addEventListener("click", (event) => { if (event.target === chairAccountOptions) chairAccountOptions.hidden = true; });
+document.querySelector("[data-account-change-photo]")?.addEventListener("click", () => { chairAccountOptions.hidden = true; openChairPhotoOptions(); });
+document.querySelector("[data-account-delete]")?.addEventListener("click", async () => {
+  chairAccountOptions.hidden = true;
+  if (!window.confirm("Permanently delete this MTMM store account? This removes the store, chairperson profile, committee and trader records, invitations, saved photos and linked Firebase sign-in. This cannot be undone.")) return;
+  const button = document.querySelector("[data-account-delete]");
+  const note = document.querySelector(".dashboard-preview-note");
+  if (button) button.disabled = true;
+  if (note) note.textContent = "Deleting your MTMM account securely…";
+  try {
+    await mtmmApi("account/delete", { method: "POST", body: JSON.stringify({ confirm: true }) });
+    await firebaseAuth.signOut();
+    showView("home");
+  } catch (error) {
+    if (note) note.textContent = error.message || "The account could not be deleted. Please try again.";
+    if (button) button.disabled = false;
+  }
 });
 document.querySelector("[data-photo-options-close]")?.addEventListener("click", () => { chairPhotoOptions.hidden = true; });
 chairPhotoOptions?.addEventListener("click", (event) => {
