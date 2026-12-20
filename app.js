@@ -1038,8 +1038,9 @@ document.querySelector("[data-google-login]")?.addEventListener("click", async (
   const button = document.querySelector("[data-google-login]");
   if (button) button.disabled = true;
   if (note) note.textContent = "Opening Google sign-in…";
+  let googleResult = null;
   try {
-    await firebaseAuth.signInWithPopup(googleProvider);
+    googleResult = await firebaseAuth.signInWithPopup(googleProvider);
     const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
     if (selectedLoginRole !== "chairperson" || profile.user.role !== selectedLoginRole) {
       await firebaseAuth.signOut();
@@ -1051,7 +1052,21 @@ document.querySelector("[data-google-login]")?.addEventListener("click", async (
     await loadStoreMembers();
     if (note) note.textContent = "Signed in successfully with Google.";
   } catch (error) {
-    if (note) note.textContent = error.message || "Google sign-in could not be completed.";
+    const accountNotFound = /no MTMM store profile is linked/i.test(error.message || "");
+    if (accountNotFound) {
+      // Firebase's Google popup can create a Firebase identity for a brand-new
+      // Google sign-in. If MTMM has no matching profile, remove only that
+      // newly-created Firebase identity so login does not leave an orphan.
+      if (googleResult?.additionalUserInfo?.isNewUser && googleResult.user) {
+        try { await googleResult.user.delete(); } catch (deleteError) {
+          console.warn("Unlinked Firebase sign-in could not be removed:", deleteError);
+        }
+      }
+      try { await firebaseAuth.signOut(); } catch {}
+      if (note) note.textContent = "Account not found. Please create your MTMM store account first.";
+    } else {
+      if (note) note.textContent = error.message || "Google sign-in could not be completed.";
+    }
   } finally {
     if (button) button.disabled = false;
   }
