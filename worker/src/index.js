@@ -264,8 +264,8 @@ async function memberInvite(request, env) {
   const role = String(body.role || "");
   const position = String(body.position || "").trim();
   if (name.length < 2 || name.length > 80) return json({ error: "Enter a valid full name." }, 400);
-  if (!/^\\+?[0-9]{7,15}$/.test(phone)) return json({ error: "Enter a valid phone number." }, 400);
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 190) return json({ error: "Enter a valid email address." }, 400);
+  if (!/^\+?[0-9]{7,15}$/.test(phone)) return json({ error: "Enter a valid phone number." }, 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) return json({ error: "Enter a valid email address." }, 400);
   if (!["male","female"].includes(gender)) return json({ error: "Select the member's gender." }, 400);
   if (!["committee_member","trader"].includes(role)) return json({ error: "Choose a valid member role." }, 400);
   if (role === "committee_member" && (!position || position.length > 60)) return json({ error: "Enter the committee position." }, 400);
