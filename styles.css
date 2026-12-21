@@ -844,7 +844,7 @@ body.market-body{background:#f4f5ef;overflow-x:hidden}
 .market-location{display:flex;align-items:center;gap:8px;padding:0 13px;border:1px solid #dfe3d9;border-radius:10px;background:#fff;color:#354638;font-size:11px;font-weight:700;white-space:nowrap}
 .market-discover-banner{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:112px;overflow:hidden;padding:22px 25px;border:1px solid #e0e5d9;border-radius:15px;background:#fff;box-shadow:0 4px 12px #20301c0b}
 .market-discover-banner>div{position:relative;z-index:1}.market-discover-banner h1{margin:0 0 7px;color:#17251f;font:800 clamp(19px,2.4vw,25px) Manrope,sans-serif;letter-spacing:-.7px}.market-discover-banner p{margin:0;color:#687368;font-size:12px}
-.market-banner-art{position:absolute;inset:0 0 0 auto;width:36%;background:linear-gradient(90deg,#ffffff,transparent 30%),url("https://images.unsplash.com/photo-1542838132-92c533004e?auto=format&fit=crop&w=700&q=80") center/cover}
+.market-banner-art{position:absolute;inset:0 0 0 auto;width:36%;background:linear-gradient(90deg,#ffffff,transparent 30%),url("https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=700&q=80") center/cover}
 .market-category-section{margin-top:27px}
 .market-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .market-section-heading h2{margin:0;color:#202b22;font:800 17px Manrope,sans-serif;letter-spacing:-.4px}
