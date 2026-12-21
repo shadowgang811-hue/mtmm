@@ -237,7 +237,7 @@
           </section>
         </div>
         <div class="dashboard-preview-note">Preview only — account creation, messaging and live presence tracking will be connected to the secure backend in a later stage.</div>
-        <button class="back-action dashboard-back" type="button" data-show="create">← Return to account types</button>
+        <button class="back-action dashboard-back" type="button" data-show="market">← Return to Market</button>
         <div class="photo-options-backdrop" data-chair-account-options hidden>
           <div class="photo-options-card" role="dialog" aria-modal="true" aria-labelledby="chair-account-options-title">
             <button type="button" class="photo-options-close" data-chair-account-close aria-label="Close">×</button>
@@ -363,8 +363,87 @@
         <p class="panel-copy" data-member-home-role>MEMBER ACCOUNT</p>
         <p class="panel-copy" data-member-home-store></p>
         <p>Your account is connected to your store. Store tools for your role will appear here as they are enabled.</p>
-        <button class="btn btn-panel" type="button" data-member-logout>Sign out</button>
+        <button class="btn btn-panel" type="button" data-member-market>Return to Market</button><button class="btn btn-quiet member-signout" type="button" data-member-logout>Sign out</button>
       </div>
+
+      <div class="view market-view" data-view="market">
+        <header class="market-header">
+          <a class="market-brand" href="#" data-market-home aria-label="MTMM Market home">
+            <span class="market-brand-name">MTMM<span>.</span></span>
+            <small>Mubuulo Traders Mobile Market</small>
+          </a>
+          <div class="market-header-actions">
+            <span class="market-user-greeting" data-market-greeting>Welcome to MTMM</span>
+            <button type="button" class="market-profile-button" data-market-account aria-label="Open account and profile">
+              <span class="market-profile-avatar" data-market-avatar>MT</span>
+              <span class="market-profile-label">Account</span>
+            </button>
+          </div>
+        </header>
+        <main class="market-content">
+          <div class="market-search-row">
+            <label class="market-search"><span aria-hidden="true">⌕</span><input type="search" data-market-search placeholder="Search products, stores or traders..." aria-label="Search products, stores or traders"></label>
+            <button type="button" class="market-location" data-market-location><span aria-hidden="true">⌖</span><span data-market-location-label>Bombo Market</span><span aria-hidden="true">⌄</span></button>
+          </div>
+          <section class="market-discover-banner">
+            <div><h1>Discover products near you</h1><p>Find fresh products from our mobile markets.</p></div>
+            <span class="market-banner-art" aria-hidden="true"></span>
+          </section>
+          <section class="market-category-section">
+            <div class="market-section-heading"><h2>Browse categories</h2><button type="button" data-clear-category>View all</button></div>
+            <div class="market-categories">
+              <button type="button" class="market-category" data-category="Matooke"><span class="category-photo category-matooke"></span><strong>Matooke <small>🍌</small></strong></button>
+              <button type="button" class="market-category" data-category="Vegetables"><span class="category-photo category-vegetables"></span><strong>Vegetables <small>🍅</small></strong></button>
+              <button type="button" class="market-category" data-category="Food"><span class="category-photo category-food"></span><strong>Food <small>🌾</small></strong></button>
+              <button type="button" class="market-category" data-category="Fruits"><span class="category-photo category-fruits"></span><strong>Fruits <small>🥭</small></strong></button>
+            </div>
+          </section>
+          <div class="market-filter-status" data-market-status aria-live="polite">Showing the MTMM marketplace preview. Live products will appear as participating traders publish listings.</div>
+          <section class="market-seller-section">
+            <div class="market-seller-heading">
+              <span class="market-seller-avatar">MS</span>
+              <div><strong>Mama Sarah Stall</strong><small>Bombo Market · Stall #14</small></div>
+              <button type="button" data-view-stall="Mama Sarah Stall">View Stall <span>→</span></button>
+            </div>
+            <div class="market-product-grid">
+              <article class="market-product-card" data-product-category="Matooke">
+                <img src="https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&amp;fit=crop&amp;w=700&amp;q=85" alt="Fresh green bananas" loading="lazy">
+                <div class="market-product-info"><span class="market-demo-tag">DESIGN PREVIEW</span><strong>Fresh Green Matooke</strong><small>Large bunch · Mama Sarah Stall</small><b>UGX 28,000</b><button type="button" data-preview-buy>Buy</button></div>
+              </article>
+              <article class="market-product-card" data-product-category="Food">
+                <img src="https://images.unsplash.com/photo-1596097635121-14b63b7a0c19?auto=format&amp;fit=crop&amp;w=700&amp;q=85" alt="Fresh sweet potatoes" loading="lazy">
+                <div class="market-product-info"><span class="market-demo-tag">DESIGN PREVIEW</span><strong>Fresh Sweet Potatoes</strong><small>5kg · Mama Sarah Stall</small><b>UGX 12,000</b><button type="button" data-preview-buy>Buy</button></div>
+              </article>
+            </div>
+          </section>
+          <section class="market-seller-section">
+            <div class="market-seller-heading">
+              <span class="market-seller-avatar grains-avatar">LG</span>
+              <div><strong>Luweero Grains</strong><small>Bombo Market · Shed B</small></div>
+              <button type="button" data-view-stall="Luweero Grains">View Stall <span>→</span></button>
+            </div>
+            <div class="market-product-grid">
+              <article class="market-product-card" data-product-category="Food">
+                <img src="https://images.unsplash.com/photo-1601593768791-7f6d2b5c8b3c?auto=format&amp;fit=crop&amp;w=700&amp;q=85" alt="Maize flour sacks" loading="lazy">
+                <div class="market-product-info"><span class="market-demo-tag">DESIGN PREVIEW</span><strong>Sun-Dried Maize Flour</strong><small>5kg · Luweero Grains</small><b>UGX 16,500</b><button type="button" data-preview-buy>Buy</button></div>
+              </article>
+              <article class="market-product-card" data-product-category="Food">
+                <img src="https://images.unsplash.com/photo-1515543904379-3d757ぐ?auto=format&amp;fit=crop&amp;w=700&amp;q=85" alt="Dried mixed beans" loading="lazy">
+                <div class="market-product-info"><span class="market-demo-tag">DESIGN PREVIEW</span><strong>Dried Mixed Beans</strong><small>5kg · Luweero Grains</small><b>UGX 15,000</b><button type="button" data-preview-buy>Buy</button></div>
+              </article>
+            </div>
+          </section>
+          <div class="market-preview-notice">These are visual sample listings for the homepage design. They are not live stock, and checkout is not enabled yet.</div>
+        </main>
+        <nav class="market-bottom-nav" aria-label="Marketplace navigation">
+          <button type="button" class="is-active" data-market-tab="market"><span>▣</span><small>Market</small></button>
+          <button type="button" data-market-tab="stores"><span>▤</span><small>Stores</small></button>
+          <button type="button" data-market-tab="sell"><span>＋</span><small>Sell</small></button>
+          <button type="button" data-market-tab="orders"><span>◇</span><small>Orders</small></button>
+          <button type="button" data-market-tab="account"><span>♙</span><small>Account</small></button>
+        </nav>
+      </div>
+
       <div class="view login-as-view" data-view="login-as">
         <button class="back-action" type="button" data-show="home"><span aria-hidden="true">←</span> Back</button>
         <div class="step-label">SECURE MEMBER ACCESS <span>01 / 02</span></div>
