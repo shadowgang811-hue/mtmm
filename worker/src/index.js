@@ -290,7 +290,7 @@ async function memberPasswordReady(request, env) {
 
 async function memberPasswordStatus(url, env) {
   const email = normalizeEmail(url.searchParams.get("email"));
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 190) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) {
     return json({ invited: false, passwordReady: false }, 200);
   }
   const invitation = await env.DB.prepare(`SELECT password_ready FROM member_invitations
