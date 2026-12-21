@@ -68,6 +68,7 @@ function showView(name) {
   const chairDashboardActive = name === "chair-dashboard" || name === "committee-page" || name === "traders-page" || name === "activity-page";
   const marketActive = name === "market";
   document.body.classList.toggle("market-body", marketActive);
+  if (marketActive) document.querySelectorAll("[data-market-tab]").forEach((tab) => tab.classList.toggle("is-active", tab.dataset.marketTab === "market"));
   document.querySelector(".app-shell")?.classList.toggle("market-mode", marketActive);
   document.body.classList.toggle("store-setup-body", storeSetupActive);
   document.querySelector(".app-shell")?.classList.toggle("store-setup-mode", storeSetupActive);
@@ -252,8 +253,8 @@ function updateMarketIdentity(profile) {
   const name = user.fullName || "MTMM member";
   const greeting = document.querySelector("[data-market-greeting]");
   const avatar = document.querySelector("[data-market-avatar]");
-  if (greeting) greeting.textContent = "Hello, " + name.split(/\\s+/)[0];
-  if (avatar) avatar.textContent = name.split(/\\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase();
+  if (greeting) greeting.textContent = "Hello, " + name.split(/\s+/)[0];
+  if (avatar) avatar.textContent = name.split(/\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase();
 }
 async function openAccountFromMarket() {
   if (!currentProfile) return;
@@ -346,7 +347,8 @@ if (storeForm) {
         })
       });
       applyChairpersonProfile(profile);
-      showView("chair-dashboard");
+      updateMarketIdentity(profile);
+      showView("market");
       if (note) note.textContent = "Your store and chairperson account have been created. Keep your login details safe.";
       const previewNote = document.querySelector(".dashboard-preview-note");
       const photoErrors = [];
@@ -1247,6 +1249,10 @@ document.querySelector("[data-market-account]")?.addEventListener("click", openA
 document.querySelector("[data-market-tab=\"account\"]")?.addEventListener("click", openAccountFromMarket);
 document.querySelector("[data-market-tab=\"market\"]")?.addEventListener("click", () => showView("market"));
 document.querySelector("[data-market-home]")?.addEventListener("click", (event) => { event.preventDefault(); showView("market"); });
+document.querySelector("[data-market-location]")?.addEventListener("click", () => {
+  const status = document.querySelector("[data-market-status]");
+  if (status) status.textContent = "Market selection will follow the active MTMM mobile-market schedule. Bombo Market is shown as the current design preview.";
+});
 document.querySelectorAll("[data-market-tab]").forEach((button) => button.addEventListener("click", () => {
   document.querySelectorAll("[data-market-tab]").forEach((tab) => tab.classList.toggle("is-active", tab === button));
   const tab = button.dataset.marketTab;
