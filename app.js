@@ -11,6 +11,7 @@ const firebaseAuth = firebase.auth();
 const googleProvider = new firebase.auth.GoogleAuthProvider();
 
 const views = [...document.querySelectorAll("[data-view]")];
+let currentProfile = null;
 let selectedLoginRole = "chairperson";
 const loginRoleLabels = {chairperson:"CHAIRPERSON",committee_member:"COMMITTEE MEMBER",trader:"TRADER"};
 function chooseLoginRole(role) {
@@ -65,6 +66,9 @@ function showView(name) {
   views.forEach((view) => view.classList.toggle("is-active", view.dataset.view === name));
   const storeSetupActive = name === "store-create";
   const chairDashboardActive = name === "chair-dashboard" || name === "committee-page" || name === "traders-page" || name === "activity-page";
+  const marketActive = name === "market";
+  document.body.classList.toggle("market-body", marketActive);
+  document.querySelector(".app-shell")?.classList.toggle("market-mode", marketActive);
   document.body.classList.toggle("store-setup-body", storeSetupActive);
   document.querySelector(".app-shell")?.classList.toggle("store-setup-mode", storeSetupActive);
   document.body.classList.toggle("chair-dashboard-body", chairDashboardActive);
@@ -230,7 +234,41 @@ async function loadSavedPhotos() {
   await Promise.allSettled([loadImage("store"), loadImage("chair")]);
 }
 
+function applyMemberProfile(profile) {
+  currentProfile = profile;
+  const user = profile.user || {};
+  const store = profile.store || {};
+  const name = user.fullName || "MTMM member";
+  const heading = document.querySelector("[data-member-home-title]");
+  const storeLabel = document.querySelector("[data-member-home-store]");
+  const role = document.querySelector("[data-member-home-role]");
+  if (heading) heading.textContent = "Welcome, " + name;
+  if (storeLabel) storeLabel.textContent = [store.name, store.location].filter(Boolean).join(" · ");
+  if (role) role.textContent = user.role === "trader" ? "TRADER ACCOUNT" : "COMMITTEE MEMBER";
+  updateMarketIdentity(profile);
+}
+function updateMarketIdentity(profile) {
+  const user = profile?.user || {};
+  const name = user.fullName || "MTMM member";
+  const greeting = document.querySelector("[data-market-greeting]");
+  const avatar = document.querySelector("[data-market-avatar]");
+  if (greeting) greeting.textContent = "Hello, " + name.split(/\\s+/)[0];
+  if (avatar) avatar.textContent = name.split(/\\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase();
+}
+async function openAccountFromMarket() {
+  if (!currentProfile) return;
+  if (currentProfile.user?.role === "chairperson") {
+    applyChairpersonProfile(currentProfile);
+    showView("chair-dashboard");
+    await loadSavedPhotos();
+    await loadStoreMembers();
+  } else {
+    applyMemberProfile(currentProfile);
+    showView("member-home");
+  }
+}
 function applyChairpersonProfile(profile) {
+  currentProfile = profile;
   const user = profile.user || {};
   const store = profile.store || {};
   const gender = String(user.gender || "male").toLowerCase();
@@ -935,18 +973,13 @@ if (loginForm) {
       }
       if (profile.user.role === "chairperson") {
         applyChairpersonProfile(profile);
-        showView("chair-dashboard");
         await loadSavedPhotos();
         await loadStoreMembers();
       } else {
-        const heading = document.querySelector("[data-member-home-title]");
-        const store = document.querySelector("[data-member-home-store]");
-        const role = document.querySelector("[data-member-home-role]");
-        if (heading) heading.textContent = "Welcome, " + profile.user.fullName;
-        if (store) store.textContent = profile.store.name + " · " + profile.store.location;
-        if (role) role.textContent = profile.user.role === "trader" ? "TRADER ACCOUNT" : "COMMITTEE MEMBER";
-        showView("member-home");
+        applyMemberProfile(profile);
       }
+      updateMarketIdentity(profile);
+      showView("market");
       loginForm.reset();
       if (note) note.textContent = "Signed in successfully.";
     } catch (error) {
@@ -1056,8 +1089,9 @@ document.querySelector("[data-firebase-setup]")?.addEventListener("click", async
     }
     const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
     applyChairpersonProfile(profile);
-    showView("chair-dashboard");
     await loadSavedPhotos();
+    updateMarketIdentity(profile);
+    showView("market");
     form.reset();
     if (note) note.textContent = hasPassword
       ? "This account already has a password. You can sign in with either Google or email and password."
@@ -1114,9 +1148,10 @@ document.querySelector("[data-google-login]")?.addEventListener("click", async (
       throw new Error("Google sign-in is currently available for chairperson accounts. Choose the correct Log in as option.");
     }
     applyChairpersonProfile(profile);
-    showView("chair-dashboard");
     await loadSavedPhotos();
     await loadStoreMembers();
+    updateMarketIdentity(profile);
+    showView("market");
     if (note) note.textContent = "Signed in successfully with Google.";
   } catch (error) {
     const accountNotFound = /no MTMM store profile is linked/i.test(error.message || "");
@@ -1178,9 +1213,15 @@ async function restoreChairpersonSession() {
   try {
     const profile = await mtmmApi("me");
     if (profile.authenticated) {
-      applyChairpersonProfile(profile);
-      showView("chair-dashboard");
-      await loadSavedPhotos();
+      if (profile.user?.role === "chairperson") {
+        applyChairpersonProfile(profile);
+        await loadSavedPhotos();
+        await loadStoreMembers();
+      } else {
+        applyMemberProfile(profile);
+      }
+      updateMarketIdentity(profile);
+      showView("market");
     }
   } catch (error) {
     console.warn("MTMM session could not be restored:", error.message);
@@ -1200,4 +1241,43 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
   });
 }
 
-document.querySelector("[data-member-logout]")?.addEventListener("click", async () => { await firebaseAuth.signOut(); showView("login"); });
+document.querySelector("[data-member-logout]")?.addEventListener("click", async () => { await firebaseAuth.signOut(); currentProfile = null; showView("home"); });
+document.querySelector("[data-member-market]")?.addEventListener("click", () => showView("market"));
+document.querySelector("[data-market-account]")?.addEventListener("click", openAccountFromMarket);
+document.querySelector("[data-market-tab=\"account\"]")?.addEventListener("click", openAccountFromMarket);
+document.querySelector("[data-market-tab=\"market\"]")?.addEventListener("click", () => showView("market"));
+document.querySelector("[data-market-home]")?.addEventListener("click", (event) => { event.preventDefault(); showView("market"); });
+document.querySelectorAll("[data-market-tab]").forEach((button) => button.addEventListener("click", () => {
+  document.querySelectorAll("[data-market-tab]").forEach((tab) => tab.classList.toggle("is-active", tab === button));
+  const tab = button.dataset.marketTab;
+  if (tab === "account" || tab === "market") return;
+  const status = document.querySelector("[data-market-status]");
+  if (status) status.textContent = tab === "stores" ? "Store discovery is being connected to verified MTMM store profiles." : tab === "sell" ? "Product publishing will be available to approved traders and store accounts." : "Your purchases and order tracking will appear here when checkout is connected.";
+}));
+document.querySelectorAll("[data-category]").forEach((button) => button.addEventListener("click", () => {
+  const category = button.dataset.category;
+  document.querySelectorAll("[data-category]").forEach((item) => item.classList.toggle("is-selected", item === button));
+  document.querySelectorAll("[data-product-category]").forEach((card) => { card.hidden = category !== "all" && card.dataset.productCategory !== category; });
+  const status = document.querySelector("[data-market-status]");
+  if (status) status.textContent = "Previewing " + category + " listings. Live inventory will populate this section when trader product listings are enabled.";
+}));
+document.querySelector("[data-clear-category]")?.addEventListener("click", () => {
+  document.querySelectorAll("[data-category]").forEach((item) => item.classList.remove("is-selected"));
+  document.querySelectorAll("[data-product-category]").forEach((card) => { card.hidden = false; });
+  const status = document.querySelector("[data-market-status]");
+  if (status) status.textContent = "Showing the MTMM marketplace preview. Live products will appear as participating traders publish listings.";
+});
+document.querySelectorAll("[data-preview-buy]").forEach((button) => button.addEventListener("click", () => {
+  const status = document.querySelector("[data-market-status]");
+  if (status) status.textContent = "Purchasing is not active yet. These sample listings are for design preview only; live stock and checkout will be connected next.";
+}));
+document.querySelectorAll("[data-view-stall]").forEach((button) => button.addEventListener("click", () => {
+  const status = document.querySelector("[data-market-status]");
+  if (status) status.textContent = button.dataset.viewStall + " store page will show its verified products when store listings are connected.";
+}));
+document.querySelector("[data-market-search]")?.addEventListener("input", (event) => {
+  const term = event.target.value.trim().toLowerCase();
+  document.querySelectorAll(".market-seller-section").forEach((section) => {
+    section.hidden = !!term && !section.textContent.toLowerCase().includes(term);
+  });
+});
