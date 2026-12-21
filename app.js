@@ -28,10 +28,38 @@ function chooseLoginRole(role) {
   if (google) google.hidden = role !== "chairperson";
   if (setup) setup.hidden = role !== "chairperson";
   if (signup) signup.hidden = role === "chairperson";
+  if (signup && role !== "chairperson") signup.hidden = false;
   const note = document.querySelector("[data-login-note]");
   if (note) note.textContent = role === "chairperson" ? "Use your chairperson email and password or Google account." : "Use the exact email invited by your chairperson. First-time members can create their password below.";
 }
 document.querySelectorAll("[data-login-role]").forEach((button) => button.addEventListener("click", () => { chooseLoginRole(button.dataset.loginRole); showView("login"); }));
+
+let memberPasswordStatusRequest = 0;
+async function refreshMemberPasswordButton() {
+  const signup = document.querySelector("[data-member-signup]");
+  const form = document.querySelector("[data-login-form]");
+  const emailField = form?.elements.identifier;
+  if (!signup || selectedLoginRole === "chairperson") return;
+  const email = String(emailField?.value || "").trim().toLowerCase();
+  if (!email || !emailField?.checkValidity()) {
+    signup.hidden = false;
+    return;
+  }
+  const requestId = ++memberPasswordStatusRequest;
+  try {
+    const status = await mtmmApi("members/password-status?email=" + encodeURIComponent(email));
+    if (requestId !== memberPasswordStatusRequest || String(emailField.value || "").trim().toLowerCase() !== email) return;
+    signup.hidden = !status.invited || status.passwordReady;
+  } catch {
+    if (requestId === memberPasswordStatusRequest) signup.hidden = false;
+  }
+}
+document.querySelector("[data-login-form]")?.elements.identifier?.addEventListener("blur", refreshMemberPasswordButton);
+document.querySelector("[data-login-form]")?.elements.identifier?.addEventListener("input", () => {
+  const signup = document.querySelector("[data-member-signup]");
+  if (signup && selectedLoginRole !== "chairperson") signup.hidden = false;
+});
+
 
 function showView(name) {
   views.forEach((view) => view.classList.toggle("is-active", view.dataset.view === name));
@@ -973,8 +1001,12 @@ document.querySelector("[data-member-signup]")?.addEventListener("click", async 
         await user.linkWithCredential(passwordCredential);
       }
     }
+    // Save this state centrally so the setup button stays hidden on every device.
+    await mtmmApi("members/password-ready", { method: "POST", body: JSON.stringify({}) });
     if (!user.emailVerified) await user.sendEmailVerification();
     await firebaseAuth.signOut();
+    const signupButton = document.querySelector("[data-member-signup]");
+    if (signupButton) signupButton.hidden = true;
     if (note) note.textContent = "Your password is set. Check the verification email sent to " + email + ", verify it, then sign in with your password to accept the invitation.";
   } catch (error) {
     if (note) {

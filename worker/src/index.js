@@ -279,6 +279,28 @@ async function memberInvite(request, env) {
   return json({ member: { id, name, phone, email, gender, role, position, status: "invited", online: false } }, 201);
 }
 
+async function memberPasswordReady(request, env) {
+  const auth = await requireMemberIdentity(request, env);
+  if (auth.error) return auth.error;
+  const { identity } = auth;
+  const result = await env.DB.prepare(`UPDATE member_invitations SET password_ready = 1
+    WHERE email = ? COLLATE NOCASE AND status = 'invited'`).bind(identity.email).run();
+  return json({ saved: Number(result.meta?.changes || 0) > 0 }, 200);
+}
+
+async function memberPasswordStatus(url, env) {
+  const email = normalizeEmail(url.searchParams.get("email"));
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 190) {
+    return json({ invited: false, passwordReady: false }, 200);
+  }
+  const invitation = await env.DB.prepare(`SELECT password_ready FROM member_invitations
+    WHERE email = ? COLLATE NOCASE AND status = 'invited' LIMIT 1`).bind(email).first();
+  return json({
+    invited: Boolean(invitation),
+    passwordReady: Boolean(invitation && Number(invitation.password_ready) === 1)
+  }, 200);
+}
+
 async function memberClaim(request, env) {
   const auth = await requireMemberIdentity(request, env);
   if (auth.error) return auth.error;
@@ -432,6 +454,8 @@ export default {
       if (url.pathname === "/register" && request.method === "POST") response = await register(request, env);
       else if (url.pathname === "/members/invite" && request.method === "POST") response = await memberInvite(request, env);
       else if (url.pathname === "/members/claim" && request.method === "POST") response = await memberClaim(request, env);
+      else if (url.pathname === "/members/password-ready" && request.method === "POST") response = await memberPasswordReady(request, env);
+      else if (url.pathname === "/members/password-status" && request.method === "GET") response = await memberPasswordStatus(url, env);
       else if (url.pathname === "/members" && request.method === "GET") response = await memberList(request, env);
       else if (url.pathname === "/presence" && request.method === "POST") response = await memberPresence(request, env);
       else if (url.pathname === "/media/upload" && request.method === "POST") response = await mediaUpload(request, env);
