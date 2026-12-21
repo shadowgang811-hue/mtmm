@@ -820,3 +820,75 @@ body.chair-dashboard-body>.site-footer{display:none}
   color: #ffffff;
 }
 .login-form [data-member-signup][hidden] { display: none !important; }
+
+
+/* MTMM customer marketplace landing page */
+body.market-body{background:#f4f5ef;overflow-x:hidden}
+.app-shell.market-mode{display:block;width:100%;max-width:none;min-height:100svh;margin:0;background:#f4f5ef;box-shadow:none}
+.market-mode>.hero,.market-mode>.entry-panel>.panel-top{display:none!important}
+.market-mode>.entry-panel{display:block;width:100%;min-height:100svh;padding:0 0 calc(82px + env(safe-area-inset-bottom));background:#f4f5ef}
+.market-mode .market-view{display:block!important;min-height:100svh;padding:0;color:#1d271f}
+.market-header{position:sticky;top:0;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:18px;padding:17px max(22px,calc((100vw - 1180px)/2));background:linear-gradient(110deg,#101912,#20291f);color:#fff;box-shadow:0 5px 18px #0c180f20}
+.market-brand{display:grid;gap:2px;color:#fff;text-decoration:none}
+.market-brand-name{font:800 27px Manrope,sans-serif;letter-spacing:-1px}.market-brand-name span{color:#d8ed9c}
+.market-brand small{font-size:9px;color:#c3cdbf}
+.market-header-actions{display:flex;align-items:center;gap:15px}
+.market-user-greeting{font-size:11px;color:#dce4d8}
+.market-profile-button{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:#fff;font-size:11px;font-weight:700}
+.market-profile-avatar,.market-seller-avatar{display:grid;place-items:center;width:37px;height:37px;border-radius:50%;background:#dce9c5;color:#2b4930;font-size:11px;font-weight:800;object-fit:cover}
+.market-content{width:min(100%,1120px);margin:0 auto;padding:18px 22px 30px}
+.market-search-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:22px}
+.market-search{display:flex;align-items:center;gap:10px;min-height:46px;padding:0 13px;border:1px solid #dfe3d9;border-radius:10px;background:#fff;color:#718071}
+.market-search>span{font-size:24px;line-height:1}
+.market-search input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:#253329;font-size:12px}
+.market-location{display:flex;align-items:center;gap:8px;padding:0 13px;border:1px solid #dfe3d9;border-radius:10px;background:#fff;color:#354638;font-size:11px;font-weight:700;white-space:nowrap}
+.market-discover-banner{position:relative;display:flex;align-items:center;justify-content:space-between;min-height:112px;overflow:hidden;padding:22px 25px;border:1px solid #e0e5d9;border-radius:15px;background:#fff;box-shadow:0 4px 12px #20301c0b}
+.market-discover-banner>div{position:relative;z-index:1}.market-discover-banner h1{margin:0 0 7px;color:#17251f;font:800 clamp(19px,2.4vw,25px) Manrope,sans-serif;letter-spacing:-.7px}.market-discover-banner p{margin:0;color:#687368;font-size:12px}
+.market-banner-art{position:absolute;inset:0 0 0 auto;width:36%;background:linear-gradient(90deg,#ffffff,transparent 30%),url("https://images.unsplash.com/photo-1542838132-92c533004e?auto=format&fit=crop&w=700&q=80") center/cover}
+.market-category-section{margin-top:27px}
+.market-section-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.market-section-heading h2{margin:0;color:#202b22;font:800 17px Manrope,sans-serif;letter-spacing:-.4px}
+.market-section-heading button{border:0;background:transparent;color:#64784e;font-size:10px;font-weight:800}
+.market-categories{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px}
+.market-category{min-width:0;padding:0;border:0;background:transparent;color:#27342a;text-align:center}
+.category-photo{display:block;width:100%;aspect-ratio:1.15;border:1px solid #e1e5dc;border-radius:13px;background-position:center;background-size:cover;box-shadow:0 3px 8px #1a2a170d}
+.category-matooke{background-image:url("https://images.unsplash.com/photo-1571771894821-ce9b6c11b08e?auto=format&fit=crop&w=400&q=80")}
+.category-vegetables{background-image:url("https://images.unsplash.com/photo-1546094096-0df4bcaaa337?auto=format&fit=crop&w=400&q=80")}
+.category-food{background-image:url("https://images.unsplash.com/photo-1518977676601-b53f82aba655?auto=format&fit=crop&w=400&q=80")}
+.category-fruits{background-image:url("https://images.unsplash.com/photo-1619566636858-adf3ef46400b?auto=format&fit=crop&w=400&q=80")}
+.market-category strong{display:block;margin-top:8px;font-size:11px}.market-category small{font-size:10px}.market-category.is-selected .category-photo{outline:3px solid #c8e58b;outline-offset:2px}
+.market-filter-status{margin:19px 0 8px;padding:10px 12px;border-radius:8px;background:#edf2e6;color:#617158;font-size:10px;line-height:1.5}
+.market-seller-section{margin-top:22px}
+.market-seller-heading{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.market-seller-heading>div{display:grid;gap:3px;flex:1;min-width:0}
+.market-seller-heading strong{color:#26352a;font-size:12px}.market-seller-heading small{color:#879083;font-size:9px}
+.market-seller-heading>button{border:0;background:transparent;color:#65784e;font-size:10px;font-weight:700;white-space:nowrap}
+.market-seller-heading>button span{font-size:15px;margin-left:4px}
+.market-seller-avatar{width:38px;height:38px;flex:0 0 38px}.grains-avatar{background:#eadfc7;color:#71532b}
+.market-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.market-product-card{overflow:hidden;border:1px solid #e3e7df;border-radius:13px;background:#fff;box-shadow:0 4px 13px #1b2b1c0b}
+.market-product-card[hidden],.market-seller-section[hidden]{display:none}
+.market-product-card>img{display:block;width:100%;aspect-ratio:1.55;object-fit:cover;background:#e8ece3}
+.market-product-info{display:grid;gap:5px;padding:10px 11px 11px}
+.market-demo-tag{justify-self:start;padding:4px 6px;border-radius:4px;background:#f4f0e3;color:#8a7445;font-size:7px;font-weight:800;letter-spacing:.7px}
+.market-product-info strong{color:#243127;font-size:12px}.market-product-info small{color:#838d80;font-size:9px}.market-product-info b{margin-top:2px;color:#1e2d22;font-size:13px}
+.market-product-info button{min-height:36px;margin-top:4px;border:0;border-radius:8px;background:#d9ef9c;color:#20301f;font-size:11px;font-weight:800}
+.market-preview-notice{margin:25px 0 10px;padding:12px;border:1px dashed #d6ddce;border-radius:9px;color:#8a927f;font-size:9px;line-height:1.6;text-align:center}
+.market-bottom-nav{position:fixed;z-index:40;right:0;bottom:0;left:0;display:grid;grid-template-columns:repeat(5,1fr);padding:8px max(12px,calc((100vw - 700px)/2)) calc(8px + env(safe-area-inset-bottom));border-top:1px solid #334036;background:#121b15;box-shadow:0 -6px 20px #111c1420}
+.market-bottom-nav button{display:grid;justify-items:center;gap:3px;padding:2px 4px;border:0;background:transparent;color:#aab5a8}
+.market-bottom-nav button>span{font-size:20px;line-height:1.15}.market-bottom-nav button small{font-size:8px}
+.market-bottom-nav button.is-active{color:#d9ef9c}
+.market-profile-button:focus-visible,.market-bottom-nav button:focus-visible,.market-category:focus-visible{outline:2px solid #a6c96d;outline-offset:3px;border-radius:7px}
+@media(min-width:900px){.market-content{padding-top:25px}.market-product-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.market-product-card>img{aspect-ratio:1.6}}
+@media(max-width:600px){
+ .market-header{padding:13px 16px}.market-brand-name{font-size:24px}.market-user-greeting{display:none}.market-profile-label{display:none}
+ .market-content{padding:14px 14px 25px}.market-search-row{grid-template-columns:1fr;gap:8px;margin-bottom:16px}
+ .market-location{justify-content:center;min-height:39px}
+ .market-discover-banner{min-height:95px;padding:17px 15px}.market-discover-banner p{max-width:210px;font-size:10px}.market-banner-art{width:38%;opacity:.9}
+ .market-category-section{margin-top:22px}.market-categories{gap:8px}.category-photo{aspect-ratio:1}
+ .market-category strong{font-size:9px;margin-top:7px}
+ .market-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ .market-product-info{padding:8px}.market-product-info strong{font-size:10px}.market-product-info small{font-size:8px}.market-product-info b{font-size:11px}
+ .market-seller-heading{gap:8px}.market-seller-heading strong{font-size:10px}.market-seller-heading small{font-size:8px}
+}
+
