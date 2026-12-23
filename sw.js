@@ -1,9 +1,11 @@
-const CACHE_NAME = "mtmm-shell-v11";
+const CACHE_NAME = "mtmm-shell-v12";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
   "./app.js",
+  "./mtmm.js",
+  "./mtmm-market.css",
   "./manifest.webmanifest",
   "./icons/mtmm-icon.svg",
   "./icons/mtmm-192.png"
