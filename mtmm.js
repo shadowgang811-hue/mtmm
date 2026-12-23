@@ -69,7 +69,7 @@
     el.querySelector("[data-detail-store]").onclick=()=>openStore(s.id);
     el.querySelector("[data-detail-wish]").onclick=()=>{toggleWish(id);el.querySelector("[data-detail-wish]").textContent=state.wish.includes(id)?"♥ Saved":"♡ Save";};
     el.querySelector("[data-detail-add]").onclick=()=>addToCart(id,qty);
-    el.querySelector("[data-buy-now]").onclick=()=>{const q=qty;state.cart=[{id,qty:q}];persist();updateHeaderActions();openCheckout();};
+    el.querySelector("[data-buy-now]").onclick=()=>{const q=qty;openCheckout([{id,qty:q}]);};
     el.querySelectorAll("[data-related]").forEach(b=>b.onclick=()=>openProduct(b.dataset.related));
   }
   function openStore(id){
@@ -83,11 +83,12 @@
     const el=overlay("Your basket",state.cart.length?'<div class="mtmm-cart-list">'+cartRows()+'</div><div class="mtmm-cart-total"><span>Subtotal</span><b>'+money(subtotal)+'</b></div><p class="mtmm-note">Delivery and final price must be agreed directly with the seller. These are sample listings.</p><button type="button" class="mtmm-primary mtmm-wide" data-checkout>Continue to checkout</button>':'<div class="mtmm-empty">Your basket is empty.<br>Choose a product to get started.</div>');
     el.dataset.mode="cart";el.querySelectorAll("[data-minus]").forEach(b=>b.onclick=()=>setQty(b.dataset.minus,(state.cart.find(x=>x.id===b.dataset.minus)?.qty||1)-1));el.querySelectorAll("[data-plus]").forEach(b=>b.onclick=()=>setQty(b.dataset.plus,(state.cart.find(x=>x.id===b.dataset.plus)?.qty||0)+1));el.querySelectorAll("[data-remove]").forEach(b=>b.onclick=()=>setQty(b.dataset.remove,0));el.querySelector("[data-checkout]")?.addEventListener("click",openCheckout);
   }
-  function openCheckout(){
-    if(!state.cart.length){toast("Your basket is empty");return;}
-    const subtotal=state.cart.reduce((n,l)=>n+(productFor(l.id)?.price||0)*l.qty,0);
+  function openCheckout(directLines=null){
+    const checkoutLines=directLines||state.cart;
+    if(!checkoutLines.length){toast("Your basket is empty");return;}
+    const subtotal=checkoutLines.reduce((n,l)=>n+(productFor(l.id)?.price||0)*l.qty,0);
     const el=overlay("Checkout",'<p class="mtmm-note">Enter your details to prepare an order summary. This preview does not send an order to a store or process payment.</p><form class="mtmm-checkout-form"><label>Full name<input name="name" required autocomplete="name" placeholder="Your full name"></label><label>Phone number<input name="phone" required type="tel" autocomplete="tel" placeholder="07XX XXX XXX"></label><label>Collection point / delivery address<textarea name="address" required rows="3" placeholder="Market, area, road or landmark"></textarea></label><div class="mtmm-cart-total"><span>Estimated items total</span><b>'+money(subtotal)+'</b></div><button class="mtmm-primary mtmm-wide" type="submit">Prepare order summary</button></form>');
-    el.dataset.mode="checkout";el.querySelector("form").addEventListener("submit",e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const order={id:"MTMM-"+Date.now().toString(36).toUpperCase(),date:new Date().toISOString(),customer:{name:f.elements.name.value.trim(),phone:f.elements.phone.value.trim(),address:f.elements.address.value.trim()},items:state.cart.map(l=>({id:l.id,qty:l.qty,price:productFor(l.id)?.price||0,name:productFor(l.id)?.name||""})),total:subtotal,status:"Prepared on this device"};state.orders.unshift(order);state.cart=[];persist();updateHeaderActions();openOrderConfirmation(order);});
+    el.dataset.mode="checkout";el.querySelector("form").addEventListener("submit",e=>{e.preventDefault();const f=e.currentTarget;if(!f.reportValidity())return;const order={id:"MTMM-"+Date.now().toString(36).toUpperCase(),date:new Date().toISOString(),customer:{name:f.elements.name.value.trim(),phone:f.elements.phone.value.trim(),address:f.elements.address.value.trim()},items:checkoutLines.map(l=>({id:l.id,qty:l.qty,price:productFor(l.id)?.price||0,name:productFor(l.id)?.name||""})),total:subtotal,status:"Prepared on this device"};state.orders.unshift(order);if(!directLines)state.cart=[];persist();updateHeaderActions();openOrderConfirmation(order);});
   }
   function openOrderConfirmation(order){
     const el=overlay("Order summary",'<div class="mtmm-confirm-mark">✓</div><h1 class="mtmm-confirm-title">Order summary prepared</h1><p class="mtmm-note">Reference '+esc(order.id)+'</p><div class="mtmm-order-person"><strong>'+esc(order.customer.name)+'</strong><span>'+esc(order.customer.phone)+'</span><span>'+esc(order.customer.address)+'</span></div><div class="mtmm-cart-list">'+order.items.map(i=>'<div class="mtmm-order-line"><span>'+esc(i.name)+' × '+i.qty+'</span><b>'+money(i.price*i.qty)+'</b></div>').join("")+'</div><div class="mtmm-cart-total"><span>Items total</span><b>'+money(order.total)+'</b></div><div class="mtmm-warning">Important: this is saved only in this browser on this device. It has NOT been sent to the seller or stored on MTMM servers. Live order submission and payment are not connected yet.</div><button type="button" class="mtmm-primary mtmm-wide" data-done>Back to market</button>');
