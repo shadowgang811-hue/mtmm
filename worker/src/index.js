@@ -92,7 +92,7 @@ async function hmacSha256(key, message, raw = false) {
   return raw ? signature : Array.from(signature, byte => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function b2ObjectRequest(env, method, objectKey, bodyBytes, contentType) {
+async function b2ObjectRequest(env, method, objectKey, bodyBytes, contentType, extraHeaders = {}) {
   if (!env.B2_KEY_ID || !env.B2_APPLICATION_KEY || !env.B2_BUCKET_NAME || !env.B2_ENDPOINT || !env.B2_REGION) {
     throw new Error("Backblaze storage configuration is incomplete.");
   }
@@ -108,6 +108,7 @@ async function b2ObjectRequest(env, method, objectKey, bodyBytes, contentType) {
     "x-amz-date": amzDate
   });
   if (method === "PUT") headers.set("Content-Type", contentType || "application/octet-stream");
+  for (const [name, value] of Object.entries(extraHeaders)) headers.set(name, value);
   const signedHeaders = method === "PUT"
     ? "content-type;host;x-amz-content-sha256;x-amz-date"
     : "host;x-amz-content-sha256;x-amz-date";
@@ -408,8 +409,13 @@ async function marketProductSave(request, env, productId = null) {
     imageKey = "products/" + id + "/" + crypto.randomUUID() + "." + data.extension;
     try {
       await b2ObjectRequest(env, "PUT", imageKey, data.bytes, data.contentType);
-      // Confirm the object exists in the private B2 bucket before saving its key in D1.
-      await b2ObjectRequest(env, "HEAD", imageKey);
+      // Verify through a one-byte ranged GET. Backblaze can reject HEAD even when
+      // the same private object is readable; Range avoids downloading the full photo.
+      const verification = await b2ObjectRequest(env, "GET", imageKey, undefined, undefined, { Range: "bytes=0-0" });
+      if (verification.status !== 206 && verification.status !== 200) {
+        throw new Error("Backblaze GET verification returned unexpected status " + verification.status + ".");
+      }
+      if (verification.body) await verification.body.cancel();
     } catch (error) {
       const diagnostic = String(error?.message || error || "Unknown Backblaze error").slice(0, 1200);
       console.error("MTMM product image upload failed:", diagnostic);
