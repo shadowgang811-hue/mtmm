@@ -530,7 +530,7 @@ async function marketOrders(request, env) {
     return json({ success:true, order:{ id:orderId, name:customerName, phone, address, total, status:"received" } }, 201);
   }
   const profile = await currentProfile(request, env);
-  if (!profile || !["chairperson", "trader"].includes(profile.user.role)) return json({ error: "Sign in with a trader or chairperson account to view store orders." }, 401);
+  if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role)) return json({ error: "Sign in with an active seller account to view its orders." }, 401);
   const owner = marketOwner(profile);
   const result = await env.DB.prepare("SELECT o.id, o.customer_name AS customerName, o.customer_phone AS customerPhone, o.delivery_address AS deliveryAddress, o.total_amount AS total, o.status, o.created_at AS createdAt, oi.product_name AS productName, oi.unit_price AS unitPrice, oi.quantity, oi.store_id AS storeId FROM market_order_items oi JOIN market_orders o ON o.id = oi.order_id WHERE oi.owner_type = ? AND oi.owner_id = ? ORDER BY o.created_at DESC LIMIT 200").bind(owner.type, owner.id).all();
   const grouped = new Map();
