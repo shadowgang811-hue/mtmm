@@ -1,41 +1,33 @@
-# MTMM
+# MTMM — Mubuulo Traders Mobile Market
 
-**MTMM — Mubuulo Traders Mobile Market**
+MTMM connects customers, market traders and registered stores through a mobile-first marketplace.
 
-A mobile-first platform foundation for connecting market customers, traders and stores.
+## Marketplace
 
-## Installable website
+- Live product catalogue backed by the MTMM D1 database.
+- Product photos stored in the configured private Backblaze B2 bucket and served through the Worker.
+- Search, category filtering, store stalls, product details, saved products and basket.
+- Checkout creates an order record in D1 and makes it visible in the relevant store's Orders workspace.
+- Chairpersons and invited traders can publish, edit and archive products for their store.
+- Product stock is checked when an order is placed and reduced by the ordered quantity.
+- MTMM does not process payments. Customers and sellers arrange payment and delivery directly.
 
-MTMM is configured as a Progressive Web App (PWA). Its manifest defines the app name, icon, theme and standalone display mode. The service worker caches the app shell and provides a basic offline fallback after the first successful load.
+## Accounts and data
 
-Installation is offered by the browser or device. The website itself does not display a custom install button or installation-success message. Use your browser's own Install or Add to Home Screen option when available.
+MTMM retains its own Firebase authentication, store membership, D1 database and Worker API. Marketplace products and orders are not stored in Tumya or in a browser database. The basket and saved products are kept locally on the current device.
 
-## Current foundation
+## Deploy
 
-- **Welcome page:** MTMM identity, African market photography and a concise platform introduction.
-- **Create account:** opens three account types — Customer, Trader and Store. Choosing Store opens the store and chairperson setup flow.
-- **Store setup prototype:** captures store identity and chairperson details, then opens a chairperson dashboard preview with committee, trader, instruction and presence areas.
-- **Log in:** matching phone-number and password screen.
-- **Responsive design:** mobile-first layout with a desktop presentation.
-- **Lightweight interactions:** simple screen navigation and account-type selection.
+The Pages website is deployed from the repository's `main` branch. The API Worker is configured in `worker/wrangler.toml` and uses `worker/src/index.js`.
 
-## Run locally
+Before deploying the new marketplace API, apply the pending D1 migration and deploy the Worker:
 
-Open `index.html` in a browser, or serve this folder with any static web server.
+```bash
+cd worker
+npx wrangler d1 migrations apply mtmm-production --remote
+npx wrangler deploy
+```
 
-## Current scope and limitations
+Then allow Cloudflare Pages to publish the updated website from `main`.
 
-This is the visual and navigation foundation only. It does **not** yet include real account creation, authentication, phone verification, a database, payment processing, or role permissions. The login form does not send or store credentials. The Store flow is currently a front-end prototype: it validates matching passwords and displays a dashboard preview, but does not create or save an account. Committee onboarding, instruction delivery and live trader presence require backend services and authenticated member records.
-
-Those systems will be designed and implemented in later stages before the platform is used with real users.
-
-## Project structure
-
-- `index.html` — page structure and entry screens
-- `styles.css` — MTMM visual identity and responsive styling
-- `app.js` — client-side navigation
-- `manifest.webmanifest` — install metadata and app icon declaration
-- `icons/mtmm-icon.svg` and `icons/mtmm-192.png` — MTMM browser and app icons
-- `sw.js` — service worker for app-shell caching
-
-Technology development: **Shadow Web**.
+See [worker/DEPLOY.md](worker/DEPLOY.md) for the deployment checklist.

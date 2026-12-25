@@ -1,39 +1,61 @@
-# MTMM account backend deployment
+# MTMM production deployment
 
-This folder contains the first production backend for store registration and chairperson access.
+The production API is the Cloudflare Worker configured by `wrangler.toml`. Its entry point is `src/index.js`; do not deploy the legacy `index.js` file at the root of this folder.
 
-## What is included
+## Services
 
-- `schema.sql`: D1 tables for stores, users, store memberships, sessions and login throttling.
-- `index.js`: Cloudflare Worker API for registration, login, session restore, logout and health checks.
-- `../functions/api/[[path]].js`: Cloudflare Pages Function proxy. The website calls same-origin `/api/*`, allowing the browser to use a secure first-party session cookie.
+- Cloudflare Pages project: `mtmm`, connected to `shadowgang811-hue/mtmm`, production branch `main`.
+- Cloudflare Worker: `mtmm-api`.
+- D1 database: `mtmm-production`, binding name `DB`.
+- Private Backblaze B2 bucket: `mtmm-media-shadowgang811`.
+- Pages API proxy: `functions/api/[[path]].js`, forwarding same-origin `/api/*` requests to the Worker.
 
-## Deployment order
+## Deploy the marketplace API
 
-1. Open the `mtmm-production` D1 database in Cloudflare and open its SQL Console.
-2. Copy the complete contents of `schema.sql` and execute it once. The statements use `IF NOT EXISTS`, so they can be safely run again.
-3. Open Workers & Pages → `mtmm-api` → Edit code. Replace the editor contents with this folder's `index.js`, then Save and Deploy.
-4. In the Worker settings, confirm the D1 binding is named `DB` and points to `mtmm-production`.
-5. Add a plain-text Worker variable named `APP_ORIGIN` with the exact production Pages origin, currently expected to be `https://mtmm.pages.dev`. If Cloudflare assigned a different production hostname, use that exact origin instead.
-6. Test the Worker directly at `https://mtmm-api.shadowgang811.workers.dev/api/health`. It should return JSON with `"database":"connected"`.
-7. Ensure the Cloudflare Pages project `mtmm` is connected to GitHub repository `shadowgang811-hue/mtmm`, production branch `main`. The Pages deployment must include the root `functions` directory for the same-origin API proxy.
+From this directory:
 
-## Bindings and secrets
+```bash
+npx wrangler d1 migrations list mtmm-production --remote
+npx wrangler d1 migrations apply mtmm-production --remote
+npx wrangler deploy
+```
 
-- Required binding: `DB` → D1 database `mtmm-production`.
-- Required variable: `APP_ORIGIN` → the exact Pages production origin.
-- No API token or manually supplied session secret is required for this first version. Session tokens are generated with Web Crypto, only their SHA-256 hashes are stored in D1, and the browser receives an HttpOnly, Secure cookie.
+Apply migrations before deploying code that queries the new marketplace tables. Migration `0006_marketplace.sql` creates product and order records. Wrangler tracks applied migration names.
 
-## API routes
+## Required Worker configuration
 
-- `GET /api/health`
-- `POST /api/register`
-- `POST /api/login`
-- `GET /api/me`
-- `POST /api/logout`
+Confirm the D1 binding `DB` points to `mtmm-production`. Confirm these variables are configured:
 
-## Current scope and next work
+- `APP_ORIGIN`: exact production Pages origin (currently `https://mtmm.pages.dev`).
+- `B2_BUCKET_NAME`: `mtmm-media-shadowgang811`.
+- `B2_ENDPOINT`: `https://s3.us-east-005.backblazeb2.com`.
+- `B2_REGION`: `us-east-005`.
 
-Registration creates the store, chairperson user, chairperson membership and login session in one D1 batch. Passwords are PBKDF2-SHA-256 hashes, never stored in plain text. Login accepts the registered phone number or email.
+These must be Worker secrets, not committed to Git:
 
-Permanent store and profile photo storage is not included yet. The current photo previews remain temporary until an R2 bucket and protected upload endpoints are added. Committee, trader, instruction and activity records are also still preview-only and will be connected after chairperson authentication is verified.
+- `B2_KEY_ID`
+- `B2_APPLICATION_KEY`
+
+Existing MTMM Firebase project, user records and store memberships are unchanged.
+
+## Verify
+
+1. Open the Pages production site and confirm the market loads.
+2. Open `https://mtmm-api.shadowgang811.workers.dev/products`; it should return a JSON `products` array (empty is valid before sellers publish).
+3. Sign in as an active trader or chairperson and publish a test product with a photo.
+4. Confirm the product appears publicly, opens in product details and can be added to the basket.
+5. Place a test order and confirm it appears in the store's Orders workspace.
+6. Payment is not processed by MTMM; customers and stores arrange payment and delivery directly.
+
+## Marketplace API routes
+
+- `GET /products` — public active catalogue.
+- `GET /products?mine=1` — authenticated store listings.
+- `POST /products` — publish a product.
+- `POST /products/:id` — edit a product owned by the signed-in store.
+- `POST /products/:id/archive` — archive a store product.
+- `GET /products/:id/image` — serve a product photo from B2.
+- `POST /orders` — record a customer order and reduce available stock.
+- `GET /orders` — view orders containing products from the signed-in store.
+
+The Pages site must include the root `functions` directory so browser requests to `/api/*` are proxied to the Worker.

@@ -360,6 +360,107 @@ async function memberPresence(request, env) {
   return json({ success: true });
 }
 
+
+async function marketProductList(request, env) {
+  const mine = new URL(request.url).searchParams.get("mine") === "1";
+  let profile = null;
+  if (mine) {
+    profile = await currentProfile(request, env);
+    if (!profile || !["chairperson", "trader"].includes(profile.user.role)) return json({ error: "Sign in with an active trader or chairperson account to manage products." }, 401);
+  }
+  const sql = "SELECT p.id, p.store_id AS storeId, p.name, p.category, p.unit, p.price, p.stock, p.description, p.image_key AS imageKey, p.created_at AS createdAt, s.name AS storeName, s.location AS storeLocation FROM market_products p JOIN stores s ON s.id = p.store_id WHERE p.status = 'active' " + (mine ? "AND p.store_id = ? " : "") + "ORDER BY p.created_at DESC LIMIT 300";
+  const result = mine ? await env.DB.prepare(sql).bind(profile.store.id).all() : await env.DB.prepare(sql).all();
+  return json({ products: (result.results || []).map(p => ({ ...p, imageUrl: p.imageKey ? "/api/products/" + encodeURIComponent(p.id) + "/image" : "" })) });
+}
+async function marketProductImage(url, env, productId) {
+  const product = await env.DB.prepare("SELECT image_key FROM market_products WHERE id = ? AND status = 'active'").bind(productId).first();
+  if (!product?.image_key) return json({ error: "Product photo not found." }, 404);
+  try {
+    const response = await b2ObjectRequest(env, "GET", product.image_key);
+    return new Response(response.body, { status: 200, headers: { "Content-Type": response.headers.get("Content-Type") || "image/jpeg", "Cache-Control": "public, max-age=300", "X-Content-Type-Options": "nosniff" } });
+  } catch (error) {
+    if (String(error?.message || "").includes("(404)")) return json({ error: "Product photo not found." }, 404);
+    throw error;
+  }
+}
+async function marketProductSave(request, env, productId = null) {
+  const profile = await currentProfile(request, env);
+  if (!profile || !["chairperson", "trader"].includes(profile.user.role)) return json({ error: "Only an active trader or chairperson can publish products for this store." }, 403);
+  const body = await readJson(request);
+  const name = String(body.name || "").trim(), category = String(body.category || "").trim(), unit = String(body.unit || "").trim(), description = String(body.description || "").trim();
+  const price = Math.round(Number(body.price)), stock = Math.floor(Number(body.stock));
+  if (name.length < 2 || name.length > 100) return json({ error: "Product name must be 2–100 characters." }, 400);
+  if (category.length < 2 || category.length > 40) return json({ error: "Choose a product category." }, 400);
+  if (!unit || unit.length > 50) return json({ error: "Enter the product size or selling unit." }, 400);
+  if (!Number.isFinite(price) || price < 1 || price > 1000000000) return json({ error: "Enter a valid price in UGX." }, 400);
+  if (!Number.isFinite(stock) || stock < 0 || stock > 1000000) return json({ error: "Enter a valid stock quantity." }, 400);
+  if (description.length > 1000) return json({ error: "Product description must be 1,000 characters or fewer." }, 400);
+  let existing = null;
+  if (productId) {
+    existing = await env.DB.prepare("SELECT id, image_key FROM market_products WHERE id = ? AND store_id = ? AND status = 'active'").bind(productId, profile.store.id).first();
+    if (!existing) return json({ error: "This product is not available in your store." }, 404);
+  }
+  const id = productId || crypto.randomUUID();
+  let imageKey = existing?.image_key || null;
+  if (body.imageDataUrl) {
+    const data = dataUrlBytes(body.imageDataUrl);
+    imageKey = "products/" + id + "/cover." + data.extension;
+    await b2ObjectRequest(env, "PUT", imageKey, data.bytes, data.contentType);
+  }
+  if (!productId) {
+    await env.DB.prepare("INSERT INTO market_products (id, store_id, created_by, name, category, unit, price, stock, description, image_key, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')")
+      .bind(id, profile.store.id, profile.user.id, name, category, unit, price, stock, description, imageKey).run();
+  } else {
+    await env.DB.prepare("UPDATE market_products SET name = ?, category = ?, unit = ?, price = ?, stock = ?, description = ?, image_key = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND store_id = ?")
+      .bind(name, category, unit, price, stock, description, imageKey, id, profile.store.id).run();
+  }
+  return json({ success: true, product: { id, storeId: profile.store.id, name, category, unit, price, stock, description, imageUrl: imageKey ? "/api/products/" + encodeURIComponent(id) + "/image" : "" } }, productId ? 200 : 201);
+}
+async function marketProductArchive(request, env, productId) {
+  const profile = await currentProfile(request, env);
+  if (!profile || !["chairperson", "trader"].includes(profile.user.role)) return json({ error: "Sign in with a trader or chairperson account." }, 403);
+  const result = await env.DB.prepare("UPDATE market_products SET status = 'archived', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND store_id = ? AND status = 'active'").bind(productId, profile.store.id).run();
+  if (!Number(result.meta?.changes || 0)) return json({ error: "Product not found in your store." }, 404);
+  return json({ success: true });
+}
+async function marketOrders(request, env) {
+  if (request.method === "POST") {
+    const body = await readJson(request), customerName = String(body.name || "").trim(), phone = String(body.phone || "").trim(), address = String(body.address || "").trim();
+    const items = Array.isArray(body.items) ? body.items : [];
+    if (customerName.length < 2 || customerName.length > 100) return json({ error: "Enter your full name." }, 400);
+    if (phone.replace(/\D/g, "").length < 7 || phone.length > 30) return json({ error: "Enter a valid phone number." }, 400);
+    if (address.length < 3 || address.length > 300) return json({ error: "Enter a collection point or delivery address." }, 400);
+    if (!items.length || items.length > 50) return json({ error: "Your basket is empty or contains too many items." }, 400);
+    const lines = []; let total = 0;
+    for (const item of items) {
+      const id = String(item.id || ""), quantity = Math.floor(Number(item.qty));
+      if (!id || !Number.isFinite(quantity) || quantity < 1 || quantity > 1000) return json({ error: "One of the basket quantities is invalid." }, 400);
+      const p = await env.DB.prepare("SELECT id, store_id, name, price, stock FROM market_products WHERE id = ? AND status = 'active'").bind(id).first();
+      if (!p) return json({ error: "A product in your basket is no longer available. Refresh the market and try again." }, 409);
+      if (Number(p.stock) < quantity) return json({ error: p.name + " does not have enough stock for that quantity." }, 409);
+      lines.push({ product:p, quantity }); total += Number(p.price) * quantity;
+    }
+    const orderId = "MTMM-" + crypto.randomUUID().slice(0, 8).toUpperCase();
+    const statements = [env.DB.prepare("INSERT INTO market_orders (id, customer_name, customer_phone, delivery_address, total_amount, status) VALUES (?, ?, ?, ?, ?, 'received')").bind(orderId, customerName, phone, address, total)];
+    for (const line of lines) {
+      statements.push(env.DB.prepare("INSERT INTO market_order_items (id, order_id, product_id, store_id, product_name, unit_price, quantity) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(crypto.randomUUID(), orderId, line.product.id, line.product.store_id, line.product.name, line.product.price, line.quantity));
+      statements.push(env.DB.prepare("UPDATE market_products SET stock = MAX(0, stock - ?), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND stock >= ?").bind(line.quantity, line.product.id, line.quantity));
+    }
+    await env.DB.batch(statements);
+    return json({ success:true, order:{ id:orderId, name:customerName, phone, address, total, status:"received" } }, 201);
+  }
+  const profile = await currentProfile(request, env);
+  if (!profile || !["chairperson", "trader"].includes(profile.user.role)) return json({ error: "Sign in with a trader or chairperson account to view store orders." }, 401);
+  const result = await env.DB.prepare("SELECT o.id, o.customer_name AS customerName, o.customer_phone AS customerPhone, o.delivery_address AS deliveryAddress, o.total_amount AS total, o.status, o.created_at AS createdAt, oi.product_name AS productName, oi.unit_price AS unitPrice, oi.quantity, oi.store_id AS storeId FROM market_order_items oi JOIN market_orders o ON o.id = oi.order_id WHERE oi.store_id = ? ORDER BY o.created_at DESC LIMIT 200").bind(profile.store.id).all();
+  const grouped = new Map();
+  for (const row of result.results || []) {
+    if (!grouped.has(row.id)) grouped.set(row.id, { id:row.id, customerName:row.customerName, customerPhone:row.customerPhone, deliveryAddress:row.deliveryAddress, total:row.total, status:row.status, createdAt:row.createdAt, items:[] });
+    grouped.get(row.id).items.push({ name:row.productName, price:row.unitPrice, qty:row.quantity });
+  }
+  return json({ orders:Array.from(grouped.values()) });
+}
+
 async function login(request, env) {
   const identity = await firebaseIdentity(request, env);
   if (!identity) return json({ error: "Your Firebase sign-in could not be verified. Please sign in again." }, 401);
@@ -451,7 +552,13 @@ export default {
     if (origin && origin !== env.APP_ORIGIN) return json({ error: "Origin not allowed." }, 403);
     try {
       let response;
-      if (url.pathname === "/register" && request.method === "POST") response = await register(request, env);
+      if (url.pathname === "/products" && request.method === "GET") response = await marketProductList(request, env);
+      else if (url.pathname === "/products" && request.method === "POST") response = await marketProductSave(request, env);
+      else if (url.pathname === "/orders" && (request.method === "GET" || request.method === "POST")) response = await marketOrders(request, env);
+      else if (/^\/products\/[^/]+\/image$/.test(url.pathname) && request.method === "GET") response = await marketProductImage(url, env, decodeURIComponent(url.pathname.split("/")[2]));
+      else if (/^\/products\/[^/]+\/archive$/.test(url.pathname) && request.method === "POST") response = await marketProductArchive(request, env, decodeURIComponent(url.pathname.split("/")[2]));
+      else if (/^\/products\/[^/]+$/.test(url.pathname) && request.method === "POST") response = await marketProductSave(request, env, decodeURIComponent(url.pathname.split("/")[2]));
+      else if (url.pathname === "/register" && request.method === "POST") response = await register(request, env);
       else if (url.pathname === "/members/invite" && request.method === "POST") response = await memberInvite(request, env);
       else if (url.pathname === "/members/claim" && request.method === "POST") response = await memberClaim(request, env);
       else if (url.pathname === "/members/password-ready" && request.method === "POST") response = await memberPasswordReady(request, env);
