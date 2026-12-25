@@ -411,8 +411,13 @@ async function marketProductSave(request, env, productId = null) {
       // Confirm the object exists in the private B2 bucket before saving its key in D1.
       await b2ObjectRequest(env, "HEAD", imageKey);
     } catch (error) {
-      console.error("MTMM product image upload failed:", error?.message || String(error));
-      return json({ error: "Backblaze B2 could not save or verify this product photo. Check the Worker B2_KEY_ID and B2_APPLICATION_KEY secrets and bucket settings, then try again." }, 502);
+      const diagnostic = String(error?.message || error || "Unknown Backblaze error").slice(0, 1200);
+      console.error("MTMM product image upload failed:", diagnostic);
+      return json({
+        error: "Backblaze B2 could not save or verify this product photo.",
+        code: "B2_OBJECT_REQUEST_FAILED",
+        details: diagnostic
+      }, 502);
     }
   }
   if (!productId) {
