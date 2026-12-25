@@ -20,7 +20,7 @@ npx wrangler d1 migrations apply mtmm-production --remote
 npx wrangler deploy
 ```
 
-Apply migrations before deploying code that queries the new marketplace tables. Migration `0006_marketplace.sql` creates product and order records. Wrangler tracks applied migration names.
+Apply migrations before deploying code that queries new marketplace ownership fields. Migration `0007_marketplace_account_ownership.sql` assigns every existing product and order line to its original seller account. Wrangler tracks applied migration names.
 
 ## Required Worker configuration
 
@@ -50,9 +50,10 @@ Existing MTMM Firebase project, user records and store memberships are unchanged
 ## Marketplace API routes
 
 - `GET /products` — public active catalogue.
-- `GET /products?mine=1` — authenticated store listings.
+- `GET /products?mine=1` — authenticated listings owned by the signed-in seller account.
+- `GET /profiles/store/:id` and `GET /profiles/user/:id` — public seller profile and that account's active listings.
 - `POST /products` — publish a product.
-- `POST /products/:id` — edit a product owned by the signed-in store.
+- `POST /products/:id` — edit a product owned by the signed-in seller account.
 - `POST /products/:id/archive` — archive a store product.
 - `GET /products/:id/image` — serve a product photo from B2.
 - `POST /orders` — record a customer order and reduce available stock.

@@ -362,16 +362,74 @@ async function memberPresence(request, env) {
 }
 
 
+function marketOwner(profile) {
+  return profile.user.role === "chairperson"
+    ? { type: "store", id: profile.store.id }
+    : { type: "user", id: profile.user.id };
+}
+
+const marketProductSelect = `
+  SELECT p.id, p.store_id AS storeId, p.owner_type AS sellerType, p.owner_id AS sellerId,
+         p.name, p.category, p.unit, p.price, p.stock, p.description,
+         p.image_key AS imageKey, p.created_at AS createdAt,
+         s.name AS storeName, s.location AS storeLocation,
+         CASE WHEN p.owner_type = 'store' THEN s.name ELSE u.full_name END AS sellerName,
+         CASE WHEN p.owner_type = 'store' THEN 'store' ELSE sm.role END AS sellerRole,
+         s.location AS sellerLocation
+  FROM market_products p
+  JOIN stores s ON s.id = p.store_id
+  JOIN users u ON u.id = p.created_by
+  LEFT JOIN store_members sm ON sm.store_id = p.store_id AND sm.user_id = p.created_by AND sm.status = 'active'
+`;
+
 async function marketProductList(request, env) {
   const mine = new URL(request.url).searchParams.get("mine") === "1";
-  let profile = null;
+  let owner = null;
   if (mine) {
-    profile = await currentProfile(request, env);
-    if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role)) return json({ error: "Sign in with an active trader or chairperson account to manage products." }, 401);
+    const profile = await currentProfile(request, env);
+    if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role)) {
+      return json({ error: "Sign in with an active MTMM seller account to manage products." }, 401);
+    }
+    owner = marketOwner(profile);
   }
-  const sql = "SELECT p.id, p.store_id AS storeId, p.name, p.category, p.unit, p.price, p.stock, p.description, p.image_key AS imageKey, p.created_at AS createdAt, s.name AS storeName, s.location AS storeLocation FROM market_products p JOIN stores s ON s.id = p.store_id WHERE p.status = 'active' " + (mine ? "AND p.store_id = ? " : "") + "ORDER BY p.created_at DESC LIMIT 300";
-  const result = mine ? await env.DB.prepare(sql).bind(profile.store.id).all() : await env.DB.prepare(sql).all();
-  return json({ products: (result.results || []).map(p => ({ ...p, imageUrl: p.imageKey ? "/api/products/" + encodeURIComponent(p.id) + "/image" : "" })) });
+  const sql = marketProductSelect + " WHERE p.status = 'active' " +
+    (mine ? "AND p.owner_type = ? AND p.owner_id = ? " : "") +
+    "ORDER BY p.created_at DESC LIMIT 300";
+  const query = env.DB.prepare(sql);
+  const result = mine ? await query.bind(owner.type, owner.id).all() : await query.all();
+  return json({ products: (result.results || []).map(p => ({
+    ...p, imageUrl: p.imageKey ? "/api/products/" + encodeURIComponent(p.id) + "/image" : ""
+  })) });
+}
+
+async function marketPublicProfile(url, env, type, id) {
+  let seller;
+  if (type === "store") {
+    seller = await env.DB.prepare(
+      "SELECT id, name, location FROM stores WHERE id = ? AND status = 'active'"
+    ).bind(id).first();
+    if (seller) seller = { id: seller.id, type: "store", name: seller.name, location: seller.location, role: "store" };
+  } else {
+    seller = await env.DB.prepare(`
+      SELECT u.id, u.full_name AS name, s.location, s.name AS storeName, sm.role
+      FROM users u
+      JOIN store_members sm ON sm.user_id = u.id AND sm.status = 'active'
+      JOIN stores s ON s.id = sm.store_id AND s.status = 'active'
+      WHERE u.id = ? AND u.status = 'active'
+      ORDER BY CASE sm.role WHEN 'chairperson' THEN 0 ELSE 1 END LIMIT 1
+    `).bind(id).first();
+    if (seller) seller = { id: seller.id, type: "user", name: seller.name, location: seller.location, storeName: seller.storeName, role: seller.role };
+  }
+  if (!seller) return json({ error: "This seller profile is not available." }, 404);
+  const products = await env.DB.prepare(
+    marketProductSelect + " WHERE p.status = 'active' AND p.owner_type = ? AND p.owner_id = ? ORDER BY p.created_at DESC LIMIT 300"
+  ).bind(type, id).all();
+  return json({
+    profile: seller,
+    products: (products.results || []).map(p => ({
+      ...p, imageUrl: p.imageKey ? "/api/products/" + encodeURIComponent(p.id) + "/image" : ""
+    }))
+  });
 }
 async function marketProductImage(url, env, productId) {
   const product = await env.DB.prepare("SELECT image_key FROM market_products WHERE id = ? AND status = 'active'").bind(productId).first();
@@ -387,6 +445,7 @@ async function marketProductImage(url, env, productId) {
 async function marketProductSave(request, env, productId = null) {
   const profile = await currentProfile(request, env);
   if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role)) return json({ error: "Only an active trader or chairperson can publish products for this store." }, 403);
+  const owner = marketOwner(profile);
   const body = await readJson(request);
   const name = String(body.name || "").trim(), category = String(body.category || "").trim(), unit = String(body.unit || "").trim(), description = String(body.description || "").trim();
   const price = Math.round(Number(body.price)), stock = Math.floor(Number(body.stock));
@@ -398,8 +457,8 @@ async function marketProductSave(request, env, productId = null) {
   if (description.length > 1000) return json({ error: "Product description must be 1,000 characters or fewer." }, 400);
   let existing = null;
   if (productId) {
-    existing = await env.DB.prepare("SELECT id, image_key FROM market_products WHERE id = ? AND store_id = ? AND status = 'active'").bind(productId, profile.store.id).first();
-    if (!existing) return json({ error: "This product is not available in your store." }, 404);
+    existing = await env.DB.prepare("SELECT id, image_key FROM market_products WHERE id = ? AND owner_type = ? AND owner_id = ? AND status = 'active'").bind(productId, owner.type, owner.id).first();
+    if (!existing) return json({ error: "This product does not belong to your account." }, 404);
   }
   const id = productId || crypto.randomUUID();
   let imageKey = existing?.image_key || null;
@@ -427,19 +486,20 @@ async function marketProductSave(request, env, productId = null) {
     }
   }
   if (!productId) {
-    await env.DB.prepare("INSERT INTO market_products (id, store_id, created_by, name, category, unit, price, stock, description, image_key, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')")
-      .bind(id, profile.store.id, profile.user.id, name, category, unit, price, stock, description, imageKey).run();
+    await env.DB.prepare("INSERT INTO market_products (id, store_id, created_by, owner_type, owner_id, name, category, unit, price, stock, description, image_key, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')")
+      .bind(id, profile.store.id, profile.user.id, owner.type, owner.id, name, category, unit, price, stock, description, imageKey).run();
   } else {
-    await env.DB.prepare("UPDATE market_products SET name = ?, category = ?, unit = ?, price = ?, stock = ?, description = ?, image_key = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND store_id = ?")
-      .bind(name, category, unit, price, stock, description, imageKey, id, profile.store.id).run();
+    await env.DB.prepare("UPDATE market_products SET name = ?, category = ?, unit = ?, price = ?, stock = ?, description = ?, image_key = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND owner_type = ? AND owner_id = ?")
+      .bind(name, category, unit, price, stock, description, imageKey, id, owner.type, owner.id).run();
   }
-  return json({ success: true, product: { id, storeId: profile.store.id, name, category, unit, price, stock, description, imageUrl: imageKey ? "/api/products/" + encodeURIComponent(id) + "/image" : "" } }, productId ? 200 : 201);
+  return json({ success: true, product: { id, storeId: profile.store.id, sellerType: owner.type, sellerId: owner.id, name, category, unit, price, stock, description, imageUrl: imageKey ? "/api/products/" + encodeURIComponent(id) + "/image" : "" } }, productId ? 200 : 201);
 }
 async function marketProductArchive(request, env, productId) {
   const profile = await currentProfile(request, env);
   if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role)) return json({ error: "Sign in with a trader or chairperson account." }, 403);
-  const result = await env.DB.prepare("UPDATE market_products SET status = 'archived', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND store_id = ? AND status = 'active'").bind(productId, profile.store.id).run();
-  if (!Number(result.meta?.changes || 0)) return json({ error: "Product not found in your store." }, 404);
+  const owner = marketOwner(profile);
+  const result = await env.DB.prepare("UPDATE market_products SET status = 'archived', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND owner_type = ? AND owner_id = ? AND status = 'active'").bind(productId, owner.type, owner.id).run();
+  if (!Number(result.meta?.changes || 0)) return json({ error: "Product not found in your account." }, 404);
   return json({ success: true });
 }
 async function marketOrders(request, env) {
@@ -454,7 +514,7 @@ async function marketOrders(request, env) {
     for (const item of items) {
       const id = String(item.id || ""), quantity = Math.floor(Number(item.qty));
       if (!id || !Number.isFinite(quantity) || quantity < 1 || quantity > 1000) return json({ error: "One of the basket quantities is invalid." }, 400);
-      const p = await env.DB.prepare("SELECT id, store_id, name, price, stock FROM market_products WHERE id = ? AND status = 'active'").bind(id).first();
+      const p = await env.DB.prepare("SELECT id, store_id, owner_type, owner_id, name, price, stock FROM market_products WHERE id = ? AND status = 'active'").bind(id).first();
       if (!p) return json({ error: "A product in your basket is no longer available. Refresh the market and try again." }, 409);
       if (Number(p.stock) < quantity) return json({ error: p.name + " does not have enough stock for that quantity." }, 409);
       lines.push({ product:p, quantity }); total += Number(p.price) * quantity;
@@ -462,8 +522,8 @@ async function marketOrders(request, env) {
     const orderId = "MTMM-" + crypto.randomUUID().slice(0, 8).toUpperCase();
     const statements = [env.DB.prepare("INSERT INTO market_orders (id, customer_name, customer_phone, delivery_address, total_amount, status) VALUES (?, ?, ?, ?, ?, 'received')").bind(orderId, customerName, phone, address, total)];
     for (const line of lines) {
-      statements.push(env.DB.prepare("INSERT INTO market_order_items (id, order_id, product_id, store_id, product_name, unit_price, quantity) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .bind(crypto.randomUUID(), orderId, line.product.id, line.product.store_id, line.product.name, line.product.price, line.quantity));
+      statements.push(env.DB.prepare("INSERT INTO market_order_items (id, order_id, product_id, store_id, owner_type, owner_id, product_name, unit_price, quantity) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(crypto.randomUUID(), orderId, line.product.id, line.product.store_id, line.product.owner_type, line.product.owner_id, line.product.name, line.product.price, line.quantity));
       statements.push(env.DB.prepare("UPDATE market_products SET stock = MAX(0, stock - ?), updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND stock >= ?").bind(line.quantity, line.product.id, line.quantity));
     }
     await env.DB.batch(statements);
@@ -471,7 +531,8 @@ async function marketOrders(request, env) {
   }
   const profile = await currentProfile(request, env);
   if (!profile || !["chairperson", "trader"].includes(profile.user.role)) return json({ error: "Sign in with a trader or chairperson account to view store orders." }, 401);
-  const result = await env.DB.prepare("SELECT o.id, o.customer_name AS customerName, o.customer_phone AS customerPhone, o.delivery_address AS deliveryAddress, o.total_amount AS total, o.status, o.created_at AS createdAt, oi.product_name AS productName, oi.unit_price AS unitPrice, oi.quantity, oi.store_id AS storeId FROM market_order_items oi JOIN market_orders o ON o.id = oi.order_id WHERE oi.store_id = ? ORDER BY o.created_at DESC LIMIT 200").bind(profile.store.id).all();
+  const owner = marketOwner(profile);
+  const result = await env.DB.prepare("SELECT o.id, o.customer_name AS customerName, o.customer_phone AS customerPhone, o.delivery_address AS deliveryAddress, o.total_amount AS total, o.status, o.created_at AS createdAt, oi.product_name AS productName, oi.unit_price AS unitPrice, oi.quantity, oi.store_id AS storeId FROM market_order_items oi JOIN market_orders o ON o.id = oi.order_id WHERE oi.owner_type = ? AND oi.owner_id = ? ORDER BY o.created_at DESC LIMIT 200").bind(owner.type, owner.id).all();
   const grouped = new Map();
   for (const row of result.results || []) {
     if (!grouped.has(row.id)) grouped.set(row.id, { id:row.id, customerName:row.customerName, customerPhone:row.customerPhone, deliveryAddress:row.deliveryAddress, total:row.total, status:row.status, createdAt:row.createdAt, items:[] });
@@ -572,6 +633,10 @@ export default {
     try {
       let response;
       if (url.pathname === "/products" && request.method === "GET") response = await marketProductList(request, env);
+      else if (/^\/profiles\/(store|user)\/[^/]+$/.test(url.pathname) && request.method === "GET") {
+        const parts = url.pathname.split("/");
+        response = await marketPublicProfile(url, env, parts[2], decodeURIComponent(parts[3]));
+      }
       else if (url.pathname === "/products" && request.method === "POST") response = await marketProductSave(request, env);
       else if (url.pathname === "/orders" && (request.method === "GET" || request.method === "POST")) response = await marketOrders(request, env);
       else if (/^\/products\/[^/]+\/image$/.test(url.pathname) && request.method === "GET") response = await marketProductImage(url, env, decodeURIComponent(url.pathname.split("/")[2]));
