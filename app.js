@@ -263,6 +263,11 @@ async function openAccountFromMarket() {
     showView("chair-dashboard");
     await loadSavedPhotos();
     await loadStoreMembers();
+  } else if (currentProfile.user?.role === "trader") {
+    // Traders use the marketplace as their landing workspace. Do not route
+    // them into the legacy membership welcome screen when they open Account.
+    updateMarketIdentity(currentProfile);
+    showView("market");
   } else {
     applyMemberProfile(currentProfile);
     showView("member-home");
