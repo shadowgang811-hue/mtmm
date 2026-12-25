@@ -366,7 +366,7 @@ async function marketProductList(request, env) {
   let profile = null;
   if (mine) {
     profile = await currentProfile(request, env);
-    if (!profile || !["chairperson", "trader"].includes(profile.user.role)) return json({ error: "Sign in with an active trader or chairperson account to manage products." }, 401);
+    if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role)) return json({ error: "Sign in with an active trader or chairperson account to manage products." }, 401);
   }
   const sql = "SELECT p.id, p.store_id AS storeId, p.name, p.category, p.unit, p.price, p.stock, p.description, p.image_key AS imageKey, p.created_at AS createdAt, s.name AS storeName, s.location AS storeLocation FROM market_products p JOIN stores s ON s.id = p.store_id WHERE p.status = 'active' " + (mine ? "AND p.store_id = ? " : "") + "ORDER BY p.created_at DESC LIMIT 300";
   const result = mine ? await env.DB.prepare(sql).bind(profile.store.id).all() : await env.DB.prepare(sql).all();
@@ -385,7 +385,7 @@ async function marketProductImage(url, env, productId) {
 }
 async function marketProductSave(request, env, productId = null) {
   const profile = await currentProfile(request, env);
-  if (!profile || !["chairperson", "trader"].includes(profile.user.role)) return json({ error: "Only an active trader or chairperson can publish products for this store." }, 403);
+  if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role)) return json({ error: "Only an active trader or chairperson can publish products for this store." }, 403);
   const body = await readJson(request);
   const name = String(body.name || "").trim(), category = String(body.category || "").trim(), unit = String(body.unit || "").trim(), description = String(body.description || "").trim();
   const price = Math.round(Number(body.price)), stock = Math.floor(Number(body.stock));
@@ -404,8 +404,16 @@ async function marketProductSave(request, env, productId = null) {
   let imageKey = existing?.image_key || null;
   if (body.imageDataUrl) {
     const data = dataUrlBytes(body.imageDataUrl);
-    imageKey = "products/" + id + "/cover." + data.extension;
-    await b2ObjectRequest(env, "PUT", imageKey, data.bytes, data.contentType);
+    // Use a fresh object key for every replacement so cached product images cannot go stale.
+    imageKey = "products/" + id + "/" + crypto.randomUUID() + "." + data.extension;
+    try {
+      await b2ObjectRequest(env, "PUT", imageKey, data.bytes, data.contentType);
+      // Confirm the object exists in the private B2 bucket before saving its key in D1.
+      await b2ObjectRequest(env, "HEAD", imageKey);
+    } catch (error) {
+      console.error("MTMM product image upload failed:", error?.message || String(error));
+      return json({ error: "Backblaze B2 could not save or verify this product photo. Check the Worker B2_KEY_ID and B2_APPLICATION_KEY secrets and bucket settings, then try again." }, 502);
+    }
   }
   if (!productId) {
     await env.DB.prepare("INSERT INTO market_products (id, store_id, created_by, name, category, unit, price, stock, description, image_key, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')")
@@ -418,7 +426,7 @@ async function marketProductSave(request, env, productId = null) {
 }
 async function marketProductArchive(request, env, productId) {
   const profile = await currentProfile(request, env);
-  if (!profile || !["chairperson", "trader"].includes(profile.user.role)) return json({ error: "Sign in with a trader or chairperson account." }, 403);
+  if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role)) return json({ error: "Sign in with a trader or chairperson account." }, 403);
   const result = await env.DB.prepare("UPDATE market_products SET status = 'archived', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND store_id = ? AND status = 'active'").bind(productId, profile.store.id).run();
   if (!Number(result.meta?.changes || 0)) return json({ error: "Product not found in your store." }, 404);
   return json({ success: true });
