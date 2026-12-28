@@ -256,7 +256,8 @@ function updateMarketIdentity(profile) {
   if (greeting) greeting.textContent = "Hello, " + name.split(/\s+/)[0];
   if (avatar) avatar.textContent = name.split(/\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase();
 }
-async function openAccountFromMarket() {
+async function openAccountFromMarket(profileOverride) {
+  if (profileOverride) currentProfile = profileOverride;
   if (!currentProfile) return;
   if (currentProfile.user?.role === "chairperson") {
     applyChairpersonProfile(currentProfile);
