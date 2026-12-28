@@ -240,7 +240,14 @@
           </section>
         </div>
         <div class="dashboard-preview-note">Preview only — account creation, messaging and live presence tracking will be connected to the secure backend in a later stage.</div>
-        <button class="back-action dashboard-back" type="button" data-show="market">← Return to Market</button>
+        
+        <nav class="market-bottom-nav chair-dashboard-bottom-nav" aria-label="Marketplace navigation">
+          <button type="button" data-dashboard-nav="market" data-market-tab="market"><span>▣</span><small>Market</small></button>
+          <button type="button" data-dashboard-nav="stores" data-market-tab="stores"><span>▤</span><small>Stores</small></button>
+          <button type="button" data-dashboard-nav="sell" data-market-tab="sell"><span>＋</span><small>Sell</small></button>
+          <button type="button" data-dashboard-nav="orders" data-market-tab="orders"><span>◇</span><small>Orders</small></button>
+          <button type="button" class="is-active" data-dashboard-nav="account" data-market-tab="account"><span>♙</span><small>Account</small></button>
+        </nav>
         <div class="photo-options-backdrop" data-chair-account-options hidden>
           <div class="photo-options-card" role="dialog" aria-modal="true" aria-labelledby="chair-account-options-title">
             <button type="button" class="photo-options-close" data-chair-account-close aria-label="Close">×</button>
