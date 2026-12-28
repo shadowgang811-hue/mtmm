@@ -38,3 +38,26 @@
 .mtmm-toast{z-index:800}
 @media(min-width:700px){.mtmm-listing-groups .market-product-grid{flex-wrap:wrap;overflow:visible}.mtmm-listing-groups .mtmm-product-card{flex-basis:174px}}
 @media(max-width:420px){.mtmm-listing-groups .mtmm-product-card{flex-basis:154px;width:154px}.mtmm-manage-row{grid-template-columns:48px minmax(0,1fr) auto}.mtmm-manage-row img{width:48px;height:48px}.mtmm-manage-row button:last-child{grid-column:3}}
+
+
+/* Compact phone layouts for marketplace cards, dialogs and seller workspaces. */
+.mtmm-modal, .mtmm-modal-card, .mtmm-modal-panel { box-sizing:border-box; max-width:100%; }
+.mtmm-manage-list, .mtmm-cart-list, .mtmm-wish-grid, .mtmm-store-products { min-width:0; max-width:100%; }
+.mtmm-manage-row > div { min-width:0; overflow-wrap:anywhere; }
+.mtmm-manage-row button { white-space:normal; }
+.mtmm-product-form input, .mtmm-product-form select, .mtmm-product-form textarea { min-width:0; max-width:100%; }
+@media (max-width:600px) {
+  .mtmm-modal { width:calc(100vw - 20px)!important; max-width:calc(100vw - 20px)!important; max-height:calc(100svh - 20px); overflow-y:auto; }
+  .mtmm-manage-row { grid-template-columns:48px minmax(0,1fr); gap:8px; }
+  .mtmm-manage-row img { width:48px; height:48px; }
+  .mtmm-manage-row button { grid-column:auto; min-height:34px; }
+  .mtmm-manage-row button:nth-last-child(1) { justify-self:start; }
+  .mtmm-product-form { width:100%; }
+  .mtmm-cart-line { grid-template-columns:54px minmax(0,1fr); }
+  .mtmm-cart-line > b { grid-column:2; }
+}
+@media (max-width:360px) {
+  .mtmm-modal { width:calc(100vw - 12px)!important; max-width:calc(100vw - 12px)!important; }
+  .mtmm-manage-row { grid-template-columns:42px minmax(0,1fr); }
+  .mtmm-manage-row img { width:42px; height:42px; }
+}
