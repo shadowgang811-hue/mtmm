@@ -1214,3 +1214,77 @@ body.market-body{background:#f4f5ef;overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){
   .market-mode *{scroll-behavior:auto!important;transition:none!important}
 }
+
+
+/* Responsive foundation: prevent desktop-width layouts from overflowing small screens. */
+html, body { width:100%; max-width:100%; overflow-x:clip; }
+*, *::before, *::after { min-width:0; }
+img, video, canvas, svg { max-width:100%; }
+input, select, textarea, button { max-width:100%; }
+.app-shell, .entry-panel, .view, .chair-dashboard-view, .store-create-view { min-width:0; }
+.view, .dashboard-cover-content, .dashboard-section, .onboard-panel { overflow-wrap:anywhere; }
+
+@media (max-width:760px) {
+  .app-shell { display:grid; grid-template-columns:minmax(0,1fr); width:100%; max-width:100%; min-height:100svh; margin:0; }
+  .hero { min-height: min(64svh,560px); }
+  .topbar { padding:20px 18px; }
+  .hero-content { padding:30px 22px 70px; }
+  .hero-content h1 { font-size:clamp(36px,9vw,58px); }
+  .hero-foot { margin-top:38px; }
+  .location-tag { left:22px; right:18px; bottom:18px; font-size:8px; }
+  .entry-panel { width:100%; min-height:0; padding:22px 18px 28px; }
+  .view { padding-top:38px; }
+  .view h2 { font-size:clamp(30px,8vw,42px); }
+  .store-setup-mode>.entry-panel { height:auto; min-height:100svh; overflow:visible; }
+  body.store-setup-body { overflow-x:clip; overflow-y:auto; }
+  .store-setup-content { padding-left:16px; padding-right:16px; }
+  .store-setup-header { flex-wrap:wrap; gap:12px; }
+  .store-setup-tag { font-size:8px; }
+  .store-setup-main { width:100%; }
+  .store-setup-form, .store-form { width:100%; min-width:0; }
+  .store-setup-form input, .store-setup-form select { width:100%; min-width:0; }
+  .chair-dashboard-view { width:100%; padding:18px 14px 30px; }
+  .dashboard-store-cover { min-height:300px; padding:24px 18px; border-radius:0 0 16px 16px; }
+  .dashboard-cover-content h2 { font-size:clamp(32px,9vw,48px); }
+  .dashboard-cover-message { font-size:12px; }
+  .dashboard-chair-card { width:100%; gap:12px; padding:13px; }
+  .dashboard-main-actions { width:100%; }
+  .dashboard-quick-actions { width:100%; }
+  .dashboard-section { width:100%; }
+  .dashboard-section-head { align-items:flex-start; flex-wrap:wrap; }
+  .instruction-form button { justify-self:stretch; min-height:42px; }
+  .onboard-panel { width:100%; }
+  .onboard-buttons { flex-wrap:wrap; }
+  .onboard-buttons button { flex:1 1 130px; min-height:42px; }
+  .member-row { flex-wrap:wrap; }
+  .market-header { width:100%; min-width:0; }
+  .market-header-actions { min-width:0; gap:8px; }
+  .market-content { width:100%; max-width:100%; }
+  .market-search-row { width:100%; min-width:0; }
+  .market-discover-banner { min-width:0; }
+  .market-product-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .market-product-card, .market-product-card img { min-width:0; }
+  .market-bottom-nav { width:100%; }
+}
+
+@media (max-width:420px) {
+  .brand-copy small { max-width:190px; font-size:7px; letter-spacing:.7px; }
+  .top-note { display:none; }
+  .entry-panel { padding-left:14px; padding-right:14px; }
+  .dashboard-store-cover { min-height:280px; padding:20px 14px; }
+  .dashboard-cover-points { gap:6px; }
+  .dashboard-cover-points span { padding:7px 8px; font-size:7px; }
+  .dashboard-chair-photo, .chair-avatar { width:54px; height:54px; }
+  .market-header { padding-left:12px; padding-right:12px; }
+  .market-brand-name { font-size:21px; }
+  .market-content { padding-left:10px; padding-right:10px; }
+  .market-product-grid { gap:7px; }
+  .market-product-info { min-width:0; overflow-wrap:anywhere; }
+  .dashboard-section-head span { max-width:100%; overflow-wrap:anywhere; }
+}
+
+@media (max-width:340px) {
+  .market-product-grid { grid-template-columns:minmax(0,1fr); }
+  .market-bottom-nav button small { font-size:7px; }
+  .dashboard-chair-card { align-items:flex-start; }
+}
