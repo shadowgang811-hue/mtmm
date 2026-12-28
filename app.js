@@ -74,9 +74,11 @@ function showView(name) {
   document.querySelector(".app-shell")?.classList.toggle("store-setup-mode", storeSetupActive);
   document.body.classList.toggle("chair-dashboard-body", chairDashboardActive);
   document.querySelector(".app-shell")?.classList.toggle("chair-dashboard-mode", chairDashboardActive);
+  document.querySelectorAll("[data-dashboard-nav]").forEach((tab) => tab.classList.toggle("is-active", chairDashboardActive && tab.dataset.dashboardNav === "account"));
   document.querySelectorAll("[data-role]").forEach((button) => button.classList.remove("is-selected"));
   const note = document.querySelector("[data-role-note]");
   if (note) note.textContent = "Select an option to continue. Registration comes in the next setup stage.";
+  window.mtmmShowView = showView;
 }
 
 document.querySelectorAll("[data-show]").forEach((button) => {
