@@ -248,6 +248,19 @@ function applyMemberProfile(profile) {
   if (heading) heading.textContent = "Welcome, " + name;
   if (storeLabel) storeLabel.textContent = [store.name, store.location].filter(Boolean).join(" · ");
   if (role) role.textContent = user.role === "trader" ? "TRADER ACCOUNT" : "COMMITTEE MEMBER";
+  const accountName = document.querySelector("[data-member-account-name]");
+  const accountRole = document.querySelector("[data-member-account-role]");
+  const accountStore = document.querySelector("[data-member-account-store]");
+  const accountLocation = document.querySelector("[data-member-account-location]");
+  const accountRoleTag = document.querySelector("[data-member-account-role-tag]");
+  const initials = name.split(/\\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase() || "MT";
+  if (accountName) accountName.textContent = name;
+  if (accountRole) accountRole.textContent = user.role === "trader" ? "TRADER ACCOUNT" : "COMMITTEE MEMBER ACCOUNT";
+  if (accountStore) accountStore.textContent = store.name || "Your store";
+  if (accountLocation) accountLocation.textContent = store.location || "";
+  if (accountRoleTag) accountRoleTag.textContent = user.role === "trader" ? "Trader" : "Committee member";
+  const initialsNode = document.querySelector("[data-member-profile-initials]");
+  if (initialsNode) initialsNode.textContent = initials;
   updateMarketIdentity(profile);
 }
 function updateMarketIdentity(profile) {
@@ -266,14 +279,10 @@ async function openAccountFromMarket(profileOverride) {
     showView("chair-dashboard");
     await loadSavedPhotos();
     await loadStoreMembers();
-  } else if (currentProfile.user?.role === "trader") {
-    // Traders use the marketplace as their landing workspace. Do not route
-    // them into the legacy membership welcome screen when they open Account.
-    updateMarketIdentity(currentProfile);
-    showView("market");
   } else {
     applyMemberProfile(currentProfile);
-    showView("member-home");
+    showView("member-account");
+    await loadMemberAccountPhotos();
   }
 }
 function applyChairpersonProfile(profile) {
@@ -1253,6 +1262,69 @@ if ("serviceWorker" in navigator && (location.protocol === "https:" || location.
 
 document.querySelector("[data-member-logout]")?.addEventListener("click", async () => { await firebaseAuth.signOut(); currentProfile = null; showView("home"); });
 document.querySelector("[data-member-market]")?.addEventListener("click", () => showView("market"));
+document.querySelector("[data-member-account-back]")?.addEventListener("click", () => showView("market"));
+document.querySelector("[data-member-account-logout]")?.addEventListener("click", async () => { await firebaseAuth.signOut(); currentProfile = null; showView("home"); });
+
+async function loadMemberAccountPhotos() {
+  const loadPhoto = async (kind) => {
+    const response = await fetch("/api/media/" + kind, { credentials: "same-origin", cache: "no-store" });
+    if (!response.ok) return;
+    const imageUrl = URL.createObjectURL(await response.blob());
+    if (kind === "store") {
+      const cover = document.querySelector("[data-member-business-cover]");
+      if (cover) cover.style.backgroundImage = 'linear-gradient(180deg,rgba(8,10,14,.18),rgba(8,10,14,.64)),url("' + imageUrl + '")';
+    } else {
+      const image = document.querySelector("[data-member-profile-image]");
+      const initials = document.querySelector("[data-member-profile-initials]");
+      if (image) { image.src = imageUrl; image.hidden = false; }
+      if (initials) initials.hidden = true;
+    }
+  };
+  await Promise.allSettled([loadPhoto("store"), loadPhoto("profile")]);
+}
+
+function bindMemberPhotoEditor(targetSelector, inputSelector, kind, maxDimension) {
+  const target = document.querySelector(targetSelector);
+  const input = document.querySelector(inputSelector);
+  if (!target || !input) return;
+  let lastTap = 0;
+  const openPicker = () => input.click();
+  target.addEventListener("dblclick", openPicker);
+  target.addEventListener("touchend", (event) => {
+    const now = Date.now();
+    if (now - lastTap < 360) { event.preventDefault(); openPicker(); lastTap = 0; }
+    else lastTap = now;
+  }, { passive: false });
+  target.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); openPicker(); }
+  });
+  input.addEventListener("change", async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    const status = document.querySelector("[data-member-photo-status]");
+    try {
+      if (status) status.textContent = "Preparing photo…";
+      const dataUrl = await prepareImage(file, maxDimension);
+      await uploadProfilePhoto(kind, dataUrl);
+      if (kind === "store") {
+        const cover = document.querySelector("[data-member-business-cover]");
+        if (cover) cover.style.backgroundImage = 'linear-gradient(180deg,rgba(8,10,14,.18),rgba(8,10,14,.64)),url("' + dataUrl + '")';
+      } else {
+        const image = document.querySelector("[data-member-profile-image]");
+        const initials = document.querySelector("[data-member-profile-initials]");
+        if (image) { image.src = dataUrl; image.hidden = false; }
+        if (initials) initials.hidden = true;
+      }
+      if (status) status.textContent = "Photo updated successfully.";
+    } catch (error) {
+      if (status) status.textContent = error.message || "Photo could not be updated. Please try again.";
+    } finally {
+      input.value = "";
+    }
+  });
+}
+bindMemberPhotoEditor("[data-member-business-cover]", "[data-member-business-file]", "store", 1600);
+bindMemberPhotoEditor("[data-member-profile-avatar]", "[data-member-profile-file]", "profile", 640);
 document.querySelector("[data-market-account]")?.addEventListener("click", openAccountFromMarket);
 document.querySelector("[data-market-tab=\"account\"]")?.addEventListener("click", openAccountFromMarket);
 document.querySelector("[data-market-tab=\"market\"]")?.addEventListener("click", () => showView("market"));
