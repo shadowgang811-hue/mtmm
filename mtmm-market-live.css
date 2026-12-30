@@ -112,3 +112,54 @@ body.mtmm-modal-open{overflow:hidden;}
     scroll-snap-align: start;
   }
 }
+
+
+/* Marketplace browsing layout: stores stack vertically, while each store's
+   products scroll horizontally. The shared bottom navigation stays fixed. */
+.market-view .mtmm-listing-groups {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  min-width: 0;
+}
+.market-view .market-seller-section,
+.market-view .mtmm-listing-groups .market-seller-section {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+.market-view .market-product-grid {
+  display: flex;
+  flex-wrap: nowrap;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+}
+.market-view .market-product-card {
+  flex: 0 0 168px;
+  width: 168px;
+  min-width: 168px;
+  scroll-snap-align: start;
+}
+.market-view .market-bottom-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 40;
+}
+@media (max-width: 600px) {
+  .market-view .market-content {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+  .market-view .market-product-card {
+    flex-basis: 154px;
+    width: 154px;
+    min-width: 154px;
+  }
+}
