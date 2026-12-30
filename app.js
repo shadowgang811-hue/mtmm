@@ -253,7 +253,7 @@ function applyMemberProfile(profile) {
   const accountStore = document.querySelector("[data-member-account-store]");
   const accountLocation = document.querySelector("[data-member-account-location]");
   const accountRoleTag = document.querySelector("[data-member-account-role-tag]");
-  const initials = name.split(/\\s+/).slice(0, 2).map(part => part[0] || "").join("").toUpperCase() || "MT";
+  const initials = name.split(/\s+)/.slice(0, 2).map(part => part[0] || "").join("").toUpperCase() || "MT";
   if (accountName) accountName.textContent = name;
   if (accountRole) accountRole.textContent = user.role === "trader" ? "TRADER ACCOUNT" : "COMMITTEE MEMBER ACCOUNT";
   if (accountStore) accountStore.textContent = store.name || "Your store";
