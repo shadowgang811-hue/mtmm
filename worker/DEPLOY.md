@@ -20,7 +20,7 @@ npx wrangler d1 migrations apply mtmm-production --remote
 npx wrangler deploy
 ```
 
-Apply migrations before deploying code that queries new marketplace ownership fields. Migration `0007_marketplace_account_ownership.sql` assigns every existing product and order line to its original seller account. Wrangler tracks applied migration names.
+Apply migrations before deploying code that queries new marketplace ownership fields. Migration `0007_marketplace_account_ownership.sql` assigns every existing product and order line to its original seller account. Wrangler tracks applied migration names. The trader self-registration workflow also requires `0008_trader_registration_requests.sql`; apply it before deploying the updated Worker.
 
 ## Required Worker configuration
 
