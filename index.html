@@ -90,6 +90,47 @@
         <p class="selection-note" data-role-note aria-live="polite">Select an option to continue. Registration comes in the next setup stage.</p>
         <div class="panel-bottom"><span>MTMM</span><span>ONE COMMUNITY. MANY MARKETS.</span></div>
       </div>
+      <div class="view trader-create-view" data-view="trader-create">
+        <div class="trader-create-shell">
+          <button class="back-action" type="button" data-show="create">← Back to account types</button>
+          <div class="trader-create-brand"><span class="trader-brand-mark">MTMM</span><span>STORE MEMBERSHIP</span></div>
+          <div class="trader-create-intro">
+            <div class="eyebrow"><span></span> JOIN AN EXISTING STORE</div>
+            <h2>Create your<br><em>trader account.</em></h2>
+            <p>Every MTMM trader belongs to a registered store. Your store chairperson must confirm your request before you can log in.</p>
+          </div>
+          <form class="trader-registration-form" data-trader-registration-form>
+            <label for="trader-full-name">Full name</label>
+            <input id="trader-full-name" name="fullName" autocomplete="name" placeholder="Enter your full name" required minlength="2" maxlength="80">
+            <label for="trader-email">Your email address</label>
+            <input id="trader-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required maxlength="190">
+            <label for="trader-phone">Your phone number</label>
+            <input id="trader-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+256 7XX XXX XXX" required maxlength="20">
+            <label for="trader-gender">Gender</label>
+            <select id="trader-gender" name="gender" required>
+              <option value="" selected disabled>Select gender</option>
+              <option value="male">Male</option>
+              <option value="female">Female</option>
+            </select>
+            <label for="trader-chair-email">Chairperson's registered store account email</label>
+            <input id="trader-chair-email" name="chairpersonEmail" type="email" autocomplete="email" placeholder="chairperson@example.com" required maxlength="190">
+            <p class="trader-form-hint">MTMM will find the store linked to this chairperson account and send your request to that store's Activity tab.</p>
+            <label for="trader-password">Create password</label>
+            <input id="trader-password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required>
+            <label for="trader-password-confirm">Confirm password</label>
+            <input id="trader-password-confirm" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter your password again" minlength="8" required>
+            <div id="trader-recaptcha" class="trader-recaptcha"></div>
+            <section class="trader-otp-step" data-trader-otp-step hidden>
+              <label for="trader-otp-code">SMS verification code</label>
+              <input id="trader-otp-code" name="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter the 6-digit code" maxlength="6">
+              <p class="trader-form-hint">Enter the code sent to your phone. Your phone number will be linked to your MTMM sign-in.</p>
+            </section>
+            <button class="btn btn-panel trader-submit-button" type="submit" data-trader-submit>Verify phone number</button>
+            <p class="form-note trader-registration-note" data-trader-registration-note role="status" aria-live="polite">A verified phone number is required. Your account becomes active only after the chairperson approves your request.</p>
+          </form>
+          <p class="trader-existing-login">Already approved? <button type="button" data-trader-login>Log in as trader</button></p>
+        </div>
+      </div>
       <div class="view store-create-view" data-view="store-create">
         <div class="store-setup-photo" aria-hidden="true"></div>
         <div class="store-setup-shade" aria-hidden="true"></div>
@@ -361,10 +402,10 @@
             <div class="activity-empty" data-activity-empty>
               <span aria-hidden="true">✉</span>
               <strong>No activity yet</strong>
-              <p>Sent instructions and store messages will appear here. Messages from traders and committee members will appear when member messaging is connected.</p>
+              <p>Store instructions, messages and trader membership requests will appear here.</p>
             </div>
           </div>
-          <p class="activity-preview-note">This is the local preview. Live notifications and messages from other members require the MTMM shared account and messaging service.</p>
+          <p class="activity-preview-note">Trader membership requests are delivered securely from the MTMM backend. Review each request before approving access to your store.</p>
         </div>
       </div>
       <div class="view member-account-view" data-view="member-account">
