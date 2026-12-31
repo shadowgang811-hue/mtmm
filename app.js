@@ -211,14 +211,14 @@ async function mtmmApi(path, options = {}) {
 
 function normalizeTraderPhone(value) {
   const raw = String(value || "").trim();
-  let digits = raw.replace(/\\D/g, "");
+  let digits = raw.replace(/\D/g, "");
   let phone = "";
   if (raw.startsWith("+")) phone = "+" + digits;
   else if (digits.startsWith("00")) phone = "+" + digits.slice(2);
   else if (digits.startsWith("0")) phone = "+256" + digits.slice(1);
   else if (digits.startsWith("256")) phone = "+" + digits;
   else throw new Error("Enter your phone number with its country code, for example +256 7XX XXX XXX.");
-  if (!/^\\+[1-9][0-9]{7,14}$/.test(phone)) throw new Error("Enter a valid phone number with its country code.");
+  if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) throw new Error("Enter a valid phone number with its country code.");
   return phone;
 }
 
@@ -276,7 +276,7 @@ if (traderRegistrationForm) {
         if (submit) submit.textContent = "Confirm code and request membership";
       } else {
         const code = String(traderRegistrationForm.elements.otpCode.value || "").trim();
-        if (!/^\\d{6}$/.test(code)) throw new Error("Enter the 6-digit SMS verification code.");
+        if (!/^\d{6}$/.test(code)) throw new Error("Enter the 6-digit SMS verification code.");
         if (!traderPhoneIdentityLinked) {
           const phoneCredential = firebase.auth.PhoneAuthProvider.credential(traderPhoneVerificationId, code);
           const phoneResult = await firebaseAuth.signInWithCredential(phoneCredential);

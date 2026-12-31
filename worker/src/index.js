@@ -348,7 +348,7 @@ async function memberClaim(request, env) {
 
 async function traderStoreLookup(url, env) {
   const email = normalizeEmail(url.searchParams.get("chairpersonEmail"));
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || email.length > 190) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 190) {
     return json({ error: "Enter the chairperson's registered account email." }, 400);
   }
   const store = await env.DB.prepare(`
@@ -372,9 +372,9 @@ async function traderRequestCreate(request, env) {
   const chairpersonEmail = normalizeEmail(body.chairpersonEmail);
   const gender = String(body.gender || "").toLowerCase();
   if (fullName.length < 2 || fullName.length > 80) return json({ error: "Enter a valid full name." }, 400);
-  if (!/^\\+[1-9][0-9]{7,14}$/.test(phone)) return json({ error: "Enter a valid phone number with country code." }, 400);
+  if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return json({ error: "Enter a valid phone number with country code." }, 400);
   if (identity.phoneNumber !== phone) return json({ error: "The verified Firebase phone number does not match the number entered on this form." }, 403);
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identity.email) || identity.email.length > 190) return json({ error: "A valid email address is required." }, 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity.email) || identity.email.length > 190) return json({ error: "A valid email address is required." }, 400);
   if (!["male", "female"].includes(gender)) return json({ error: "Select your gender." }, 400);
   const store = await env.DB.prepare(`
     SELECT s.id, s.name, s.location
