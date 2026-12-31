@@ -36,7 +36,7 @@ These must be Worker secrets, not committed to Git:
 - `B2_KEY_ID`
 - `B2_APPLICATION_KEY`
 
-Existing MTMM Firebase project, user records and store memberships are unchanged.
+Existing MTMM Firebase project, user records and store memberships are unchanged. In Firebase Authentication, enable the **Phone** sign-in provider and keep `mtmm.pages.dev` in the authorised domains list; the trader registration page uses Firebase phone verification before it submits a store-membership request.
 
 ## Verify
 

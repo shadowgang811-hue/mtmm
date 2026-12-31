@@ -789,7 +789,7 @@ export default {
       else if (url.pathname === "/trader-requests/store" && request.method === "GET") response = await traderStoreLookup(url, env);
       else if (url.pathname === "/trader-requests" && request.method === "POST") response = await traderRequestCreate(request, env);
       else if (url.pathname === "/trader-requests" && request.method === "GET") response = await traderRequestList(request, env);
-      else if (/^\\/trader-requests\\/[^/]+\\/decision$/.test(url.pathname) && request.method === "POST") response = await traderRequestDecision(request, env, decodeURIComponent(url.pathname.split("/")[2]));
+      else if (url.pathname.startsWith("/trader-requests/") && url.pathname.endsWith("/decision") && request.method === "POST") response = await traderRequestDecision(request, env, decodeURIComponent(url.pathname.split("/")[2]));
       else if (url.pathname === "/members/invite" && request.method === "POST") response = await memberInvite(request, env);
       else if (url.pathname === "/members/claim" && request.method === "POST") response = await memberClaim(request, env);
       else if (url.pathname === "/members/password-ready" && request.method === "POST") response = await memberPasswordReady(request, env);
