@@ -1,0 +1,79 @@
+/* Full-screen mobile-first entry and authentication flow */
+html, body { min-height:100%; }
+@supports (height: 100dvh) {
+  body { min-height:100dvh; }
+}
+.app-shell:has(.view[data-view="home"].is-active) {
+  display:block;
+  width:100%;
+  max-width:none;
+  height:100vh;
+  min-height:100svh;
+  margin:0;
+  box-shadow:none;
+}
+@supports (height: 100dvh) {
+  .app-shell:has(.view[data-view="home"].is-active) { height:100dvh; }
+}
+.app-shell:has(.view[data-view="home"].is-active) > .hero {
+  width:100%;
+  height:100%;
+  min-height:100vh;
+  min-height:100svh;
+}
+.app-shell:has(.view[data-view="home"].is-active) > .entry-panel { display:none; }
+body:has(.view[data-view="home"].is-active) .site-footer { display:none; }
+
+.app-shell:has(.view[data-view="create"].is-active),
+.app-shell:has(.view[data-view="login-as"].is-active),
+.app-shell:has(.view[data-view="login"].is-active),
+.app-shell:has(.view[data-view="trader-create"].is-active) {
+  display:block;
+  width:100%;
+  max-width:none;
+  height:100vh;
+  min-height:100svh;
+  margin:0;
+  box-shadow:none;
+  background:var(--cream);
+}
+@supports (height: 100dvh) {
+  .app-shell:has(.view[data-view="create"].is-active),
+  .app-shell:has(.view[data-view="login-as"].is-active),
+  .app-shell:has(.view[data-view="login"].is-active),
+  .app-shell:has(.view[data-view="trader-create"].is-active) { height:100dvh; }
+}
+.app-shell:has(.view[data-view="create"].is-active) > .hero,
+.app-shell:has(.view[data-view="login-as"].is-active) > .hero,
+.app-shell:has(.view[data-view="login"].is-active) > .hero,
+.app-shell:has(.view[data-view="trader-create"].is-active) > .hero { display:none; }
+.app-shell:has(.view[data-view="create"].is-active) > .entry-panel,
+.app-shell:has(.view[data-view="login-as"].is-active) > .entry-panel,
+.app-shell:has(.view[data-view="login"].is-active) > .entry-panel,
+.app-shell:has(.view[data-view="trader-create"].is-active) > .entry-panel {
+  width:100%;
+  height:100%;
+  min-height:100vh;
+  min-height:100svh;
+  padding: max(26px, env(safe-area-inset-top)) clamp(22px, 6vw, 72px) max(24px, env(safe-area-inset-bottom));
+  overflow-y:auto;
+  overscroll-behavior:contain;
+}
+.app-shell:has(.view[data-view="create"].is-active) > .entry-panel > .panel-top,
+.app-shell:has(.view[data-view="login-as"].is-active) > .entry-panel > .panel-top,
+.app-shell:has(.view[data-view="login"].is-active) > .entry-panel > .panel-top,
+.app-shell:has(.view[data-view="trader-create"].is-active) > .entry-panel > .panel-top { display:none; }
+.app-shell:has(.view[data-view="create"].is-active) .view,
+.app-shell:has(.view[data-view="login-as"].is-active) .view,
+.app-shell:has(.view[data-view="login"].is-active) .view,
+.app-shell:has(.view[data-view="trader-create"].is-active) .view {
+  width:100%;
+  max-width:620px;
+  min-height:100%;
+  margin:0 auto;
+  padding-top:clamp(28px, 7vh, 72px);
+}
+body:has(.view[data-view="create"].is-active) .site-footer,
+body:has(.view[data-view="login-as"].is-active) .site-footer,
+body:has(.view[data-view="login"].is-active) .site-footer,
+body:has(.view[data-view="trader-create"].is-active) .site-footer { display:none; }
