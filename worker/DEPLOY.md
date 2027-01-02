@@ -20,7 +20,7 @@ npx wrangler d1 migrations apply mtmm-production --remote
 npx wrangler deploy
 ```
 
-Apply migrations before deploying code that queries new marketplace ownership fields. Migration `0007_marketplace_account_ownership.sql` assigns every existing product and order line to its original seller account. Wrangler tracks applied migration names. The trader self-registration workflow also requires `0008_trader_registration_requests.sql`; apply it before deploying the updated Worker.
+Apply migrations before deploying code that queries new marketplace ownership fields. Migration `0007_marketplace_account_ownership.sql` assigns every existing product and order line to its original seller account. Wrangler tracks applied migration names. The trader self-registration workflow requires `0008_trader_registration_requests.sql` and `0009_pending_trader_membership.sql`; apply both before deploying the updated Worker. Migration 0009 adds the pending membership state used to let a newly registered trader enter the marketplace while preventing product publishing until the chairperson approves them.
 
 ## Required Worker configuration
 
@@ -60,3 +60,15 @@ Existing MTMM Firebase project, user records and store memberships are unchanged
 - `GET /orders` — view orders containing products from the signed-in store.
 
 The Pages site must include the root `functions` directory so browser requests to `/api/*` are proxied to the Worker.
+
+
+## Trader self-registration flow
+
+1. Trader enters full name, gender and email, or uses Google to prefill the available name and email details.
+2. Trader enters phone number, password, password confirmation and the chairperson's registered MTMM email. The email lookup checks for an active chairperson/store record and shows a found/not-found status.
+3. Firebase verifies the trader's phone by SMS. The trader's email/password credential is linked to the verified phone identity.
+4. The API creates the user record and a `store_members` row with `status = 'pending'`, plus a pending `trader_registration_requests` record. The trader can enter the marketplace with a pending membership profile.
+5. The chairperson sees the request in the Activity tab and can approve or reject it. Approval changes the membership to `active`; rejection changes it to `suspended`.
+6. The Worker enforces approval on product create, edit and archive routes. The Sell screen also explains the pending approval state to the trader.
+
+Google sign-in is used to prefill the trader's name and email. Gender is still selected by the trader because the standard Firebase Google profile does not reliably provide it. Phone verification and the chosen MTMM password remain part of the account setup.
