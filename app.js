@@ -27,8 +27,8 @@ function chooseLoginRole(role) {
   if (google) google.hidden = false;
   const note = document.querySelector("[data-login-note]");
   if (note) note.textContent = role === "chairperson"
-    ? "Use your chairperson email and password, or tap Use Google."
-    : "Use the email invited by your chairperson, or tap Use Google to sign in.";
+    ? "Use your chairperson email and password, or tap Continue with Google."
+    : "Use the email invited by your chairperson, or tap Continue with Google to sign in.";
 }
 document.querySelectorAll("[data-login-role]").forEach((button) => button.addEventListener("click", () => { chooseLoginRole(button.dataset.loginRole); showView("login"); }));
 
@@ -1211,7 +1211,7 @@ if (loginForm) {
       if (note) note.textContent = "Signed in successfully.";
     } catch (error) {
       if (note) note.textContent = error.code === "auth/user-not-found" || error.code === "auth/invalid-credential"
-        ? "Firebase could not sign you in. If this is your existing MTMM account, tap Use Google or check your email and password."
+        ? "Firebase could not sign you in. If this is your existing MTMM account, tap Continue with Google or check your email and password."
         : error.message || "We could not sign you in.";
     } finally {
       if (button) { button.disabled = false; button.textContent = original; }
