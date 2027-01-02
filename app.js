@@ -1400,7 +1400,8 @@ function bindMemberPhotoEditor(targetSelector, inputSelector, kind, maxDimension
   if (!target || !input) return;
   let lastTap = 0;
   const openPicker = () => input.click();
-  target.addEventListener("dblclick", openPicker);
+  if (kind === "profile") target.addEventListener("click", openPicker);
+  else target.addEventListener("dblclick", openPicker);
   target.addEventListener("touchend", (event) => {
     const now = Date.now();
     if (now - lastTap < 360) { event.preventDefault(); openPicker(); lastTap = 0; }
