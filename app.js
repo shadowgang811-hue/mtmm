@@ -223,28 +223,23 @@ function normalizeTraderPhone(value) {
   return phone;
 }
 
-let traderPhoneVerificationId = "";
-let traderPhoneIdentityLinked = false;
 let traderRegistrationComplete = false;
-let traderRecaptchaVerifier = null;
 let traderVerifiedStore = null;
 let traderStoreLookupTimer = null;
 const traderRegistrationForm = document.querySelector("[data-trader-registration-form]");
 const traderSecurityForm = document.querySelector("[data-trader-security-form]");
-const traderOtpForm = document.querySelector("[data-trader-otp-form]");
 const traderSteps = [...document.querySelectorAll("[data-trader-step]")];
 const traderStepCount = document.querySelector("[data-trader-step-count]");
 const traderNote = document.querySelector("[data-trader-registration-note]");
 const traderStoreStatus = document.querySelector("[data-trader-store-status]");
 const traderSecurityNote = document.querySelector("[data-trader-security-note]");
-const traderOtpNote = document.querySelector("[data-trader-otp-note]");
 function showTraderStep(name) {
   traderSteps.forEach((step) => {
     const active = step.dataset.traderStep === name;
     step.hidden = !active;
     step.classList.toggle("is-active", active);
   });
-  if (traderStepCount) traderStepCount.textContent = name === "welcome" ? "ALL SET" : "STEP " + (name === "identity" ? "1" : name === "security" ? "2" : "3") + " OF 3";
+  if (traderStepCount) traderStepCount.textContent = name === "welcome" ? "ALL SET" : "STEP " + (name === "identity" ? "1" : "2") + " OF 2";
   const panel = document.querySelector(".entry-panel");
   if (panel) panel.scrollTop = 0;
   window.scrollTo?.(0, 0);
@@ -317,6 +312,7 @@ traderSecurityForm?.addEventListener("submit", async (event) => {
   const email = String(traderRegistrationForm.elements.email.value || "").trim().toLowerCase();
   const gender = String(traderRegistrationForm.elements.gender.value || "");
   const phoneInput = String(traderSecurityForm.elements.phone.value || "");
+  const phoneConfirmInput = String(traderSecurityForm.elements.phoneConfirm.value || "");
   const chairpersonEmail = String(traderSecurityForm.elements.chairpersonEmail.value || "").trim().toLowerCase();
   const password = String(traderSecurityForm.elements.password.value || "");
   const confirmPassword = String(traderSecurityForm.elements.confirmPassword.value || "");
@@ -324,74 +320,27 @@ traderSecurityForm?.addEventListener("submit", async (event) => {
   if (email === chairpersonEmail) { traderSecurityNote.textContent = "Use your own email address, not the chairperson's account email."; return; }
   if (password.length < 8) { traderSecurityNote.textContent = "Use a password with at least 8 characters."; return; }
   if (password !== confirmPassword) { traderSecurityNote.textContent = "The passwords do not match."; traderSecurityForm.elements.confirmPassword.focus(); return; }
-  let phone;
-  try { phone = normalizeTraderPhone(phoneInput); }
-  catch (error) { traderSecurityNote.textContent = error.message; return; }
+  let phone, confirmedPhone;
+  try {
+    phone = normalizeTraderPhone(phoneInput);
+    confirmedPhone = normalizeTraderPhone(phoneConfirmInput);
+  } catch (error) { traderSecurityNote.textContent = error.message; return; }
+  if (phone !== confirmedPhone) {
+    traderSecurityNote.textContent = "The phone numbers do not match. Retype the same number in both fields.";
+    traderSecurityForm.elements.phoneConfirm.focus();
+    return;
+  }
   if (submit) { submit.disabled = true; submit.textContent = "Checking store…"; }
   try {
     const store = await lookupTraderStore(chairpersonEmail);
     if (!store) throw new Error("The chairperson email was not found in MTMM. Correct it before continuing.");
-    if (submit) submit.textContent = "Sending SMS code…";
-    if (!traderRecaptchaVerifier) {
-      traderRecaptchaVerifier = new firebase.auth.RecaptchaVerifier("trader-recaptcha", { size: "normal" });
-      await traderRecaptchaVerifier.render();
+    if (submit) submit.textContent = "Creating your account…";
+    let credentialUser = firebaseAuth.currentUser;
+    if (!credentialUser || String(credentialUser.email || "").toLowerCase() !== email) {
+      const result = await firebaseAuth.createUserWithEmailAndPassword(email, password);
+      credentialUser = result.user;
     }
-    const provider = new firebase.auth.PhoneAuthProvider();
-    traderPhoneVerificationId = await provider.verifyPhoneNumber(phone, traderRecaptchaVerifier);
-    traderSecurityForm.dataset.phone = phone;
-    traderSecurityForm.dataset.storeName = store.name || "your store";
-    const phoneDisplay = document.querySelector("[data-trader-phone-display]");
-    if (phoneDisplay) phoneDisplay.textContent = phone;
-    if (traderOtpForm?.elements.otpCode) traderOtpForm.elements.otpCode.value = "";
-    showTraderStep("otp");
-    traderOtpForm?.elements.otpCode?.focus();
-    if (traderOtpNote) traderOtpNote.textContent = "A code was sent to " + phone + ". Enter the 6 digits to create your account.";
-  } catch (error) {
-    traderSecurityNote.textContent = error.message || "We could not send the verification code. Please try again.";
-    if (error.code === "auth/too-many-requests") traderSecurityNote.textContent = "Too many SMS attempts. Please wait before requesting another code.";
-    if (traderRecaptchaVerifier && !traderPhoneVerificationId) {
-      try { traderRecaptchaVerifier.clear(); } catch {}
-      traderRecaptchaVerifier = null;
-    }
-  } finally {
-    if (submit) { submit.disabled = false; submit.textContent = "Verify phone number →"; }
-  }
-});
-traderOtpForm?.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  if (!traderOtpForm.reportValidity()) return;
-  const code = String(traderOtpForm.elements.otpCode.value || "").trim();
-  if (!/^\d{6}$/.test(code)) { traderOtpNote.textContent = "Enter the 6-digit SMS verification code."; return; }
-  const button = document.querySelector("[data-trader-confirm]");
-  if (button) { button.disabled = true; button.textContent = "Verifying…"; }
-  try {
-    const fullName = String(traderRegistrationForm.elements.fullName.value || "").trim();
-    const email = String(traderRegistrationForm.elements.email.value || "").trim().toLowerCase();
-    const gender = String(traderRegistrationForm.elements.gender.value || "");
-    const chairpersonEmail = String(traderSecurityForm.elements.chairpersonEmail.value || "").trim().toLowerCase();
-    const phone = traderSecurityForm.dataset.phone || normalizeTraderPhone(traderSecurityForm.elements.phone.value);
-    const password = String(traderSecurityForm.elements.password.value || "");
-    if (!traderPhoneIdentityLinked) {
-      const phoneCredential = firebase.auth.PhoneAuthProvider.credential(traderPhoneVerificationId, code);
-      const phoneResult = await firebaseAuth.signInWithCredential(phoneCredential);
-      const emailCredential = firebase.auth.EmailAuthProvider.credential(email, password);
-      try {
-        await phoneResult.user.linkWithCredential(emailCredential);
-      } catch (linkError) {
-        try { await phoneResult.user.delete(); } catch {}
-        await firebaseAuth.signOut();
-        if (linkError.code === "auth/email-already-in-use" || linkError.code === "auth/credential-already-in-use") {
-          throw new Error("That email is already connected to another Firebase account. Please log in to that account instead.");
-        }
-        throw linkError;
-      }
-      traderPhoneIdentityLinked = true;
-    }
-    const signedInTrader = firebaseAuth.currentUser;
-    if (!signedInTrader || normalizeTraderPhone(signedInTrader.phoneNumber || "") !== phone) {
-      throw new Error("Your verified phone session expired. Please request a new SMS code.");
-    }
-    await signedInTrader.getIdToken(true);
+    await credentialUser.getIdToken(true);
     const request = await mtmmApi("trader-requests", {
       method: "POST",
       body: JSON.stringify({ fullName, email, gender, phone, chairpersonEmail })
@@ -405,16 +354,13 @@ traderOtpForm?.addEventListener("submit", async (event) => {
     const welcomeName = document.querySelector("[data-trader-welcome-name]");
     if (welcomeName) welcomeName.textContent = fullName;
     traderRegistrationComplete = true;
-    traderPhoneVerificationId = "";
-    traderPhoneIdentityLinked = false;
     showTraderStep("welcome");
   } catch (error) {
-    traderOtpNote.textContent = error.code === "auth/invalid-verification-code"
-      ? "That code is incorrect. Check the SMS and try again."
+    traderSecurityNote.textContent = error.code === "auth/email-already-in-use"
+      ? "That email already has a Firebase account. Please log in instead."
       : (error.message || "Your trader account could not be created. Please try again.");
-    if (error.code === "auth/too-many-requests") traderOtpNote.textContent = "Too many attempts. Wait a moment before trying again.";
   } finally {
-    if (button) { button.disabled = false; button.textContent = "Verify and create account →"; }
+    if (submit) { submit.disabled = false; submit.textContent = "Create trader account →"; }
   }
 });
 document.querySelector("[data-trader-enter-market]")?.addEventListener("click", () => {
