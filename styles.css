@@ -1349,3 +1349,18 @@ input, select, textarea, button { max-width:100%; }
 .trader-request-actions button:last-child{border-color:#414650;background:#20232b;color:#d2d6dc}
 .trader-request-actions button:disabled{opacity:.55}
 @media(max-width:480px){.trader-create-view{padding:18px 13px 32px}.trader-registration-form{padding:15px}.trader-create-shell>.back-action{margin-bottom:16px}}
+
+
+/* Always show Google sign-in on every role's shared login screen. */
+.login-form button[data-google-login] {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 4px;
+  position: relative;
+  z-index: 3;
+}
