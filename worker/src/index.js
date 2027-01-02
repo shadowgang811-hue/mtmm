@@ -370,8 +370,8 @@ async function traderRequestCreate(request, env) {
   const chairpersonEmail = normalizeEmail(body.chairpersonEmail);
   const gender = String(body.gender || "").toLowerCase();
   if (fullName.length < 2 || fullName.length > 80) return json({ error: "Enter a valid full name." }, 400);
-  if (!/^\\+[1-9][0-9]{7,14}$/.test(phone)) return json({ error: "Enter a valid phone number with country code." }, 400);
-  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identity.email) || identity.email.length > 190) return json({ error: "A valid email address is required." }, 400);
+  if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return json({ error: "Enter a valid phone number with country code." }, 400);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity.email) || identity.email.length > 190) return json({ error: "A valid email address is required." }, 400);
   if (body.email && normalizeEmail(body.email) !== normalizeEmail(identity.email)) return json({ error: "The verified email address does not match the email entered on this form." }, 403);
   if (!["male", "female"].includes(gender)) return json({ error: "Select your gender." }, 400);
   const store = await env.DB.prepare(`
