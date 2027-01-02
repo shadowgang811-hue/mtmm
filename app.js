@@ -252,6 +252,21 @@ document.querySelector("[data-trader-identity-continue]")?.addEventListener("cli
   if (!traderRegistrationForm?.reportValidity()) return;
   showTraderStep("security");
 });
+function syncTraderPasswordRequirements() {
+  const email = String(traderRegistrationForm?.elements.email.value || "").trim().toLowerCase();
+  const googleAccountMatches = !!firebaseAuth.currentUser &&
+    String(firebaseAuth.currentUser.email || "").trim().toLowerCase() === email;
+  ["password", "confirmPassword"].forEach((name) => {
+    const field = traderSecurityForm?.elements[name];
+    if (!field) return;
+    field.required = !googleAccountMatches;
+    field.placeholder = googleAccountMatches
+      ? "Not needed — Google sign-in is connected"
+      : (name === "password" ? "At least 8 characters" : "Enter your password again");
+  });
+}
+traderRegistrationForm?.elements.email?.addEventListener("input", syncTraderPasswordRequirements);
+
 document.querySelector("[data-trader-google]")?.addEventListener("click", async (event) => {
   const button = event.currentTarget;
   const original = button.innerHTML;
@@ -262,8 +277,9 @@ document.querySelector("[data-trader-google]")?.addEventListener("click", async 
     const user = result.user;
     if (user.displayName) traderRegistrationForm.elements.fullName.value = user.displayName;
     if (user.email) traderRegistrationForm.elements.email.value = user.email;
-    // Keep the Google session active: the registration request must use this
-    // authenticated Firebase identity instead of trying to create it again.
+    // Firebase already authenticated this account. Do not require or create
+    // a second password for a Google-authenticated trader.
+    syncTraderPasswordRequirements();
     traderNote.textContent = "Google sign-in is connected. Your name and email have been filled in. Select your gender, then continue.";
     if (traderRegistrationForm.checkValidity()) showTraderStep("security");
     else traderRegistrationForm.elements.gender.focus();
@@ -289,8 +305,10 @@ traderSecurityForm?.addEventListener("submit", async (event) => {
   const confirmPassword = String(traderSecurityForm.elements.confirmPassword.value || "");
   const submit = document.querySelector("[data-trader-submit]");
   if (email === chairpersonEmail) { traderSecurityNote.textContent = "Use your own email address, not the chairperson's account email."; return; }
-  if (password.length < 8) { traderSecurityNote.textContent = "Use a password with at least 8 characters."; return; }
-  if (password !== confirmPassword) { traderSecurityNote.textContent = "The passwords do not match."; traderSecurityForm.elements.confirmPassword.focus(); return; }
+  const alreadyAuthenticatedUser = firebaseAuth.currentUser &&
+    String(firebaseAuth.currentUser.email || "").trim().toLowerCase() === email;
+  if (!alreadyAuthenticatedUser && password.length < 8) { traderSecurityNote.textContent = "Use a password with at least 8 characters."; return; }
+  if (!alreadyAuthenticatedUser && password !== confirmPassword) { traderSecurityNote.textContent = "The passwords do not match."; traderSecurityForm.elements.confirmPassword.focus(); return; }
   let phone, confirmedPhone;
   try {
     phone = normalizeTraderPhone(phoneInput);
@@ -331,18 +349,22 @@ traderSecurityForm?.addEventListener("submit", async (event) => {
     });
     currentProfile = {
       user: request.user,
-      membershipStatus: "pending",
+      membershipStatus: request.membershipStatus || "pending",
       store: request.store
     };
     updateMarketIdentity(currentProfile);
     const welcomeName = document.querySelector("[data-trader-welcome-name]");
     if (welcomeName) welcomeName.textContent = fullName;
+    const welcomeCopy = document.querySelector(".trader-welcome-copy");
+    if (welcomeCopy) welcomeCopy.textContent = request.membershipStatus === "active"
+      ? "Your trader membership is already approved. You can continue selling."
+      : "Your trader account is ready. Your store chairperson must approve your membership before you can publish products.";
     traderRegistrationComplete = true;
     showTraderStep("welcome");
   } catch (error) {
     traderSecurityNote.textContent = error.code === "auth/email-already-in-use"
-      ? "That email already has a Firebase account. Please log in instead."
-      : (error.message || "Your trader account could not be created. Please try again.");
+      ? "This email already has a sign-in account. Use Continue with Google if it was created with Google, or enter the password for that existing account."
+      : (error.message || "Your trader membership request could not be saved. Please try again.");
   } finally {
     if (submit) { submit.disabled = false; submit.textContent = "Create trader account →"; }
   }
