@@ -96,7 +96,7 @@
           <header class="trader-create-header">
             <button class="trader-back-link" type="button" data-show="create" aria-label="Back to account types">← Back</button>
             <a class="trader-create-brand" href="#" data-home aria-label="MTMM home"><span class="trader-brand-mark">MTMM</span><span>TRADER REGISTRATION</span></a>
-            <span class="trader-step-count" data-trader-step-count>STEP 1 OF 3</span>
+            <span class="trader-step-count" data-trader-step-count>STEP 1 OF 2</span>
           </header>
           <section class="trader-registration-step is-active" data-trader-step="identity">
             <div class="trader-step-heading">
@@ -128,12 +128,14 @@
             <div class="trader-step-heading">
               <span class="trader-eyebrow">SECURE YOUR ACCOUNT</span>
               <h2>Set up your sign-in</h2>
-              <p>Add your phone number and choose a password. Then connect your account to your store.</p>
+              <p>Add your phone number twice to confirm it, choose a password and connect your account to your store.</p>
             </div>
             <form class="trader-registration-form" data-trader-security-form novalidate>
               <div class="trader-fields">
                 <label for="trader-phone">Phone number</label>
                 <input id="trader-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+256 7XX XXX XXX" required maxlength="20">
+                <label for="trader-phone-confirm">Retype phone number</label>
+                <input id="trader-phone-confirm" name="phoneConfirm" type="tel" inputmode="tel" autocomplete="tel" placeholder="Enter the same phone number again" required maxlength="20">
                 <label for="trader-password">Create password</label>
                 <input id="trader-password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required>
                 <label for="trader-password-confirm">Confirm password</label>
@@ -142,26 +144,9 @@
                 <input id="trader-chair-email" name="chairpersonEmail" type="email" autocomplete="email" placeholder="chairperson@example.com" required maxlength="190" aria-describedby="trader-store-status">
                 <p class="trader-store-status" id="trader-store-status" data-trader-store-status role="status" aria-live="polite">Enter the email the chairperson uses for their MTMM account.</p>
               </div>
-              <div id="trader-recaptcha" class="trader-recaptcha"></div>
-              <button class="trader-primary-button" type="submit" data-trader-submit>Verify phone number <span>→</span></button>
+              <button class="trader-primary-button" type="submit" data-trader-submit>Create trader account <span>→</span></button>
               <button class="trader-secondary-button" type="button" data-trader-back-identity>← Back to personal details</button>
               <p class="trader-registration-note" data-trader-security-note role="status" aria-live="polite"></p>
-            </form>
-          </section>
-          <section class="trader-registration-step" data-trader-step="otp" hidden>
-            <div class="trader-step-heading">
-              <span class="trader-eyebrow">PHONE VERIFICATION</span>
-              <h2>Enter your SMS code</h2>
-              <p>We sent a 6-digit verification code to <strong data-trader-phone-display>your phone</strong>.</p>
-            </div>
-            <form class="trader-registration-form" data-trader-otp-form novalidate>
-              <div class="trader-fields">
-                <label for="trader-otp-code">Verification code</label>
-                <input id="trader-otp-code" name="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" pattern="[0-9]{6}" required>
-              </div>
-              <button class="trader-primary-button" type="submit" data-trader-confirm>Verify and create account <span>→</span></button>
-              <button class="trader-secondary-button" type="button" data-trader-back-security>← Back to details</button>
-              <p class="trader-registration-note" data-trader-otp-note role="status" aria-live="polite">Your number is used to secure your MTMM trader account.</p>
             </form>
           </section>
           <section class="trader-registration-step trader-welcome-step" data-trader-step="welcome" hidden>
