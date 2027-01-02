@@ -298,7 +298,8 @@ document.querySelector("[data-trader-google]")?.addEventListener("click", async 
     if (user.email) traderRegistrationForm.elements.email.value = user.email;
     await firebaseAuth.signOut();
     traderNote.textContent = "Your Google name and email have been filled in. Select your gender, then continue.";
-    traderRegistrationForm.elements.gender.focus();
+    if (traderRegistrationForm.checkValidity()) showTraderStep("security");
+    else traderRegistrationForm.elements.gender.focus();
   } catch (error) {
     traderNote.textContent = error.code === "auth/popup-closed-by-user" ? "Google sign-in was cancelled." : (error.message || "Google sign-in could not be completed.");
   } finally {
