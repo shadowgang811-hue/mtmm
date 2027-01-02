@@ -569,6 +569,7 @@ if (storeForm) {
 
 let onboardingRole = "trader";
 const committeeMembers = [];
+let memberRefreshTimer = null;
 const TRADER_STORAGE_KEY = "mtmm-traders-preview-v1";
 function loadSavedTraders() {
   try {
