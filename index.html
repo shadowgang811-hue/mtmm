@@ -439,33 +439,36 @@
       <div class="view member-account-view" data-view="member-account">
         <header class="member-account-topbar">
           <button type="button" class="member-account-back" data-member-account-back aria-label="Back to marketplace">←</button>
-          <span>YOUR MTMM ACCOUNT</span>
+          <strong>Profile</strong>
           <button type="button" class="member-account-logout" data-member-account-logout>Sign out</button>
         </header>
-        <section class="member-profile-cover" data-member-business-cover role="button" tabindex="0" aria-label="Double-tap to change business photo">
-          <div class="member-cover-tools"><span>BUSINESS PHOTO</span><span>DOUBLE-TAP TO CHANGE</span></div>
-        </section>
-        <section class="member-profile-body">
-          <div class="member-profile-avatar-wrap">
-            <div class="member-profile-avatar" data-member-profile-avatar role="button" tabindex="0" aria-label="Double-tap to change profile photo">
+        <main class="member-profile-content">
+          <section class="member-profile-identity">
+            <button type="button" class="member-profile-avatar" data-member-profile-avatar aria-label="Change profile photo">
               <span data-member-profile-initials>MT</span>
               <img data-member-profile-image alt="Profile photo" hidden>
-            </div>
-            <span class="member-profile-add" aria-hidden="true">＋</span>
-          </div>
-          <div class="member-profile-name-row">
+              <span class="member-profile-camera" aria-hidden="true">＋</span>
+            </button>
             <h2 data-member-account-name>MTMM member</h2>
-            <span class="member-profile-edit-hint">Double-tap photo to edit</span>
-          </div>
-          <p class="member-profile-role" data-member-account-role>MEMBER ACCOUNT</p>
-          <div class="member-profile-store">
-            <span class="member-profile-store-icon" aria-hidden="true">▦</span>
-            <div><small>BUSINESS ACCOUNT</small><strong data-member-account-store>Your store</strong><span data-member-account-location></span></div>
-          </div>
-          <div class="member-profile-tags"><span data-member-account-role-tag>MTMM member</span><span>MTMM account</span></div>
-          <p class="member-profile-note">Your profile belongs to your MTMM store. Your personal photo and business photo are saved separately.</p>
-          <p class="member-profile-status" data-member-photo-status aria-live="polite"></p>
-        </section>
+            <p data-member-account-role>MEMBER ACCOUNT</p>
+            <span class="member-profile-edit-hint">Your MTMM profile</span>
+          </section>
+          <section class="member-profile-details" aria-label="Profile details">
+            <div class="member-profile-section-heading">ABOUT</div>
+            <div class="member-profile-detail-row">
+              <span class="member-profile-detail-icon" aria-hidden="true">ⓘ</span>
+              <div><small>Account type</small><strong data-member-account-role-tag>Committee member</strong></div>
+            </div>
+            <div class="member-profile-section-heading member-business-heading">BUSINESS</div>
+            <button type="button" class="member-profile-business" data-member-business-cover aria-label="Change business photo">
+              <span class="member-business-avatar" aria-hidden="true">▦</span>
+              <span class="member-business-copy"><small>BUSINESS NAME</small><strong data-member-account-store>Your store</strong><span data-member-account-location></span></span>
+              <span class="member-business-edit" aria-hidden="true">＋</span>
+            </button>
+            <p class="member-profile-note">Your personal profile and business identity are kept separate.</p>
+            <p class="member-profile-status" data-member-photo-status aria-live="polite"></p>
+          </section>
+        </main>
         <input type="file" accept="image/jpeg,image/png,image/webp" data-member-business-file hidden>
         <input type="file" accept="image/jpeg,image/png,image/webp" data-member-profile-file hidden>
       </div>
