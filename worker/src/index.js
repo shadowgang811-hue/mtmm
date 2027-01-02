@@ -458,11 +458,6 @@ async function traderRequestCreate(request, env) {
       }
     }
     userId = existing.id;
-    await env.DB.prepare(`
-      UPDATE users
-      SET full_name = ?, phone = ?, gender = ?, firebase_uid = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      WHERE id = ?
-    `).bind(fullName, phone, gender, identity.uid, userId).run();
   } else {
     userId = crypto.randomUUID();
   }
@@ -471,7 +466,13 @@ async function traderRequestCreate(request, env) {
   const memberId = crypto.randomUUID();
   try {
     const statements = [];
-    if (!existing) {
+    if (existing) {
+      statements.push(env.DB.prepare(`
+        UPDATE users
+        SET full_name = ?, phone = ?, gender = ?, firebase_uid = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+        WHERE id = ?
+      `).bind(fullName, phone, gender, identity.uid, userId));
+    } else {
       statements.push(env.DB.prepare(`
         INSERT INTO users (id, full_name, phone, email, gender, firebase_uid)
         VALUES (?, ?, ?, ?, ?, ?)
