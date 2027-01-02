@@ -394,25 +394,27 @@ async function traderRequestCreate(request, env) {
   `).bind(identity.uid, identity.email, phone).first();
   if (pendingRequest) {
     const sameRequest =
-      pendingRequest.firebase_uid === identity.uid &&
       normalizeEmail(pendingRequest.email) === normalizeEmail(identity.email) &&
       normalizePhone(pendingRequest.phone) === phone &&
       normalizeEmail(pendingRequest.chairperson_email) === chairpersonEmail &&
       pendingRequest.store_id === store.id;
     if (!sameRequest) return json({ error: "A trader request already exists for this email or phone number. Please contact the store chairperson." }, 409);
     const existingUser = await env.DB.prepare(`
-      SELECT id FROM users WHERE firebase_uid = ? AND email = ? COLLATE NOCASE LIMIT 1
-    `).bind(identity.uid, identity.email).first();
+      SELECT id, firebase_uid FROM users WHERE email = ? COLLATE NOCASE LIMIT 1
+    `).bind(identity.email).first();
     if (!existingUser) return json({ error: "Your pending trader request exists, but its account record needs the chairperson's assistance." }, 409);
+    if (existingUser.firebase_uid && existingUser.firebase_uid !== identity.uid && identity.emailVerified !== true) {
+      return json({ error: "Verify this email address before reconnecting it to your existing MTMM account. Then sign in again." }, 403);
+    }
     await env.DB.batch([
       env.DB.prepare(`
-        UPDATE users SET full_name = ?, phone = ?, gender = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-        WHERE id = ? AND firebase_uid = ?
-      `).bind(fullName, phone, gender, existingUser.id, identity.uid),
+        UPDATE users SET full_name = ?, phone = ?, gender = ?, firebase_uid = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+        WHERE id = ?
+      `).bind(fullName, phone, gender, identity.uid, existingUser.id),
       env.DB.prepare(`
-        UPDATE trader_registration_requests SET full_name = ?, phone = ?, gender = ?
+        UPDATE trader_registration_requests SET full_name = ?, phone = ?, gender = ?, firebase_uid = ?
         WHERE id = ? AND status = 'pending'
-      `).bind(fullName, phone, gender, pendingRequest.id)
+      `).bind(fullName, phone, gender, identity.uid, pendingRequest.id)
     ]);
     return json({
       request: { id: pendingRequest.id, status: "pending" },
@@ -425,18 +427,33 @@ async function traderRequestCreate(request, env) {
   // Reuse an existing MTMM user row when it belongs to this same verified
   // Firebase identity. Firebase remains the credential store; passwords are
   // never copied into the MTMM database.
-  const existing = await env.DB.prepare(`
+  const existingByEmail = await env.DB.prepare(`
     SELECT id, email, phone, firebase_uid
-    FROM users
-    WHERE email = ? COLLATE NOCASE OR phone = ? OR firebase_uid = ?
-    LIMIT 1
-  `).bind(identity.email, phone, identity.uid).first();
+    FROM users WHERE email = ? COLLATE NOCASE LIMIT 1
+  `).bind(identity.email).first();
+  const existingByPhone = await env.DB.prepare(`
+    SELECT id, email, phone, firebase_uid
+    FROM users WHERE phone = ? LIMIT 1
+  `).bind(phone).first();
+  const existingByUid = await env.DB.prepare(`
+    SELECT id, email, phone, firebase_uid
+    FROM users WHERE firebase_uid = ? LIMIT 1
+  `).bind(identity.uid).first();
+  if (existingByUid && normalizeEmail(existingByUid.email) !== normalizeEmail(identity.email)) {
+    return json({ error: "This sign-in is already linked to a different MTMM email address. Sign in with the account that owns that profile." }, 409);
+  }
+  if (existingByPhone && (!existingByEmail || existingByPhone.id !== existingByEmail.id)) {
+    return json({ error: "That phone number is already linked to another MTMM account. Use the phone number on your existing account or contact the chairperson." }, 409);
+  }
+  const existing = existingByEmail || existingByUid;
 
   let userId;
   if (existing) {
-    if (normalizeEmail(existing.email) !== normalizeEmail(identity.email) ||
-        (existing.firebase_uid && existing.firebase_uid !== identity.uid)) {
-      return json({ error: "That email or phone belongs to a different MTMM account. Sign in with the account that owns those details." }, 409);
+    if (normalizeEmail(existing.email) !== normalizeEmail(identity.email)) {
+      return json({ error: "That email belongs to a different MTMM account. Sign in with the account that owns those details." }, 409);
+    }
+    if (existing.firebase_uid && existing.firebase_uid !== identity.uid && identity.emailVerified !== true) {
+      return json({ error: "Verify this email address before reconnecting it to your existing MTMM account. Then sign in again." }, 403);
     }
     const otherMembership = await env.DB.prepare(`
       SELECT store_id, role, status FROM store_members
