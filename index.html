@@ -25,6 +25,7 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js" defer></script>
   <script src="app.js" defer></script>
   <script src="mtmm-market-live.js" defer></script>
+  <script src="mtmm-account.js" defer></script>
 </head>
 <body>
   <main class="app-shell">
@@ -439,40 +440,55 @@
       <div class="view member-account-view" data-view="member-account">
         <header class="member-account-topbar">
           <button type="button" class="member-account-back" data-member-account-back aria-label="Back to marketplace">←</button>
-          <strong>Profile</strong>
+          <strong>Account</strong>
           <button type="button" class="member-account-logout" data-member-account-logout>Sign out</button>
         </header>
-        <main class="member-profile-content">
-          <section class="member-profile-identity">
-            <button type="button" class="member-profile-avatar" data-member-profile-avatar aria-label="Change profile photo">
-              <span data-member-profile-initials>MT</span>
-              <img data-member-profile-image alt="Profile photo" hidden>
-              <span class="member-profile-camera" aria-hidden="true">＋</span>
-            </button>
-            <h2 data-member-account-name>MTMM member</h2>
-            <p data-member-account-role>MEMBER ACCOUNT</p>
-            <span class="member-profile-edit-hint">Your MTMM profile</span>
-          </section>
-          <section class="member-profile-details" aria-label="Profile details">
-            <div class="member-profile-section-heading">ABOUT</div>
-            <div class="member-profile-detail-row">
-              <span class="member-profile-detail-icon" aria-hidden="true">ⓘ</span>
-              <div><small>Account type</small><strong data-member-account-role-tag>Committee member</strong></div>
+        <main class="mtmm-account-content">
+          <section class="mtmm-profile-hero">
+            <div class="mtmm-business-cover" data-member-business-cover role="button" tabindex="0" aria-label="Double tap to change business photo">
+              <div class="mtmm-cover-shade"></div>
+              <span class="mtmm-cover-edit">Double-tap to change cover</span>
             </div>
-            <div class="member-profile-section-heading member-business-heading">BUSINESS</div>
-            <button type="button" class="member-profile-business" data-member-business-cover aria-label="Change business photo">
-              <span class="member-business-avatar" aria-hidden="true">▦</span>
-              <span class="member-business-copy"><small>BUSINESS NAME</small><strong data-member-account-store>Your store</strong><span data-member-account-location></span></span>
-              <span class="member-business-edit" aria-hidden="true">＋</span>
+            <button type="button" class="mtmm-profile-avatar" data-member-profile-avatar aria-label="Change profile photo">
+              <span data-member-profile-initials>MT</span><img data-member-profile-image alt="Profile photo" hidden><span class="mtmm-avatar-add">＋</span>
             </button>
-            <p class="member-profile-note">Your personal profile and business identity are kept separate.</p>
-            <p class="member-profile-status" data-member-photo-status aria-live="polite"></p>
+            <div class="mtmm-profile-name">
+              <h2 data-member-account-name>MTMM member</h2>
+              <p data-member-account-role>TRADER ACCOUNT</p>
+              <strong data-member-account-store>Your store</strong>
+              <small data-member-account-location></small>
+            </div>
+          </section>
+          <p class="mtmm-photo-status" data-member-photo-status aria-live="polite"></p>
+          <nav class="mtmm-account-tabs" aria-label="Account sections">
+            <button type="button" class="is-active" data-account-tab="products"><span>▣</span> Products <b data-account-product-count>0</b></button>
+            <button type="button" data-account-tab="messages"><span>▤</span> Messages <b data-account-unread hidden>0</b></button>
+          </nav>
+          <section class="mtmm-account-panel is-active" data-account-panel="products">
+            <div class="mtmm-panel-heading"><div><h3>My products</h3><p>Products published under this trader account.</p></div><button type="button" class="mtmm-add-product" data-account-add-product>＋ Add product</button></div>
+            <div class="mtmm-product-grid" data-account-products><div class="mtmm-empty">Loading your products…</div></div>
+            <form class="mtmm-product-form" data-account-product-form hidden>
+              <h3 data-product-form-title>Add a product</h3>
+              <label>Product name<input name="name" required maxlength="100"></label>
+              <div class="mtmm-form-row"><label>Category<select name="category" required><option value="">Choose category</option><option>Food</option><option>Vegetables</option><option>Fruits</option><option>Matooke</option><option>Household</option><option>Other</option></select></label><label>Unit / size<input name="unit" required maxlength="50" placeholder="e.g. 5 kg bag"></label></div>
+              <div class="mtmm-form-row"><label>Price (UGX)<input name="price" type="number" min="1" required></label><label>Stock quantity<input name="stock" type="number" min="0" required value="1"></label></div>
+              <label>Description<textarea name="description" rows="3" maxlength="1000"></textarea></label>
+              <label>Product photo<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+              <div class="mtmm-form-actions"><button type="button" data-product-cancel>Cancel</button><button type="submit">Save product</button></div>
+              <p data-product-form-status aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="mtmm-account-panel" data-account-panel="messages">
+            <div class="mtmm-message-layout">
+              <aside class="mtmm-thread-list"><div class="mtmm-message-heading"><h3>Messages</h3><button type="button" data-message-new>＋ New</button></div><input type="search" data-message-search placeholder="Find a conversation"><div data-message-threads><p class="mtmm-empty">Loading conversations…</p></div></aside>
+              <section class="mtmm-chat" data-message-chat><div class="mtmm-chat-empty"><span>✉</span><strong>Your conversations</strong><p>Select a conversation or start a new message.</p></div></section>
+            </div>
+            <div class="mtmm-new-message" data-new-message hidden><div><strong>New message</strong><button type="button" data-message-new-close>×</button></div><input type="search" data-message-user-search placeholder="Search MTMM users by name or email"><div data-message-user-results></div></div>
           </section>
         </main>
         <input type="file" accept="image/jpeg,image/png,image/webp" data-member-business-file hidden>
         <input type="file" accept="image/jpeg,image/png,image/webp" data-member-profile-file hidden>
       </div>
-
       <div class="view member-home-view" data-view="member-home">
         <div class="step-label">MTMM STORE MEMBERSHIP</div>
         <h2 data-member-home-title>Welcome</h2>

@@ -1382,6 +1382,8 @@ async function loadMemberAccountPhotos() {
     if (kind === "store") {
       const businessAvatar = document.querySelector(".member-business-avatar");
       if (businessAvatar) { businessAvatar.style.backgroundImage = 'url("' + imageUrl + '")'; businessAvatar.textContent = ""; }
+      const cover = document.querySelector(".mtmm-business-cover");
+      if (cover) cover.style.backgroundImage = 'linear-gradient(0deg,#12221850,transparent 55%),url("' + imageUrl + '")';
     } else {
       const image = document.querySelector("[data-member-profile-image]");
       const initials = document.querySelector("[data-member-profile-initials]");
@@ -1389,7 +1391,7 @@ async function loadMemberAccountPhotos() {
       if (initials) initials.hidden = true;
     }
   };
-  await Promise.allSettled([loadPhoto("store"), loadPhoto("profile")]);
+  await Promise.allSettled([loadPhoto(currentProfile?.user?.role === "trader" ? "business" : "store"), loadPhoto("profile")]);
 }
 
 function bindMemberPhotoEditor(targetSelector, inputSelector, kind, maxDimension) {
@@ -1398,7 +1400,8 @@ function bindMemberPhotoEditor(targetSelector, inputSelector, kind, maxDimension
   if (!target || !input) return;
   let lastTap = 0;
   const openPicker = () => input.click();
-  target.addEventListener("dblclick", openPicker);
+  if (kind === "profile") target.addEventListener("click", openPicker);
+  else target.addEventListener("dblclick", openPicker);
   target.addEventListener("touchend", (event) => {
     const now = Date.now();
     if (now - lastTap < 360) { event.preventDefault(); openPicker(); lastTap = 0; }
@@ -1414,10 +1417,13 @@ function bindMemberPhotoEditor(targetSelector, inputSelector, kind, maxDimension
     try {
       if (status) status.textContent = "Preparing photo…";
       const dataUrl = await prepareImage(file, maxDimension);
-      await uploadProfilePhoto(kind, dataUrl);
-      if (kind === "store") {
+      const uploadKind = kind === "store" && currentProfile?.user?.role === "trader" ? "business" : kind;
+      await uploadProfilePhoto(uploadKind, dataUrl);
+      if (kind === "store" || kind === "business") {
         const businessAvatar = document.querySelector(".member-business-avatar");
         if (businessAvatar) { businessAvatar.style.backgroundImage = 'url("' + dataUrl + '")'; businessAvatar.textContent = ""; }
+        const cover = document.querySelector(".mtmm-business-cover");
+        if (cover) cover.style.backgroundImage = 'linear-gradient(0deg,#12221850,transparent 55%),url("' + dataUrl + '")';
       } else {
         const image = document.querySelector("[data-member-profile-image]");
         const initials = document.querySelector("[data-member-profile-initials]");
