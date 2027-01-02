@@ -16,7 +16,7 @@
   }
   function showStatus(message) { const node=$("[data-member-photo-status]"); if(node) node.textContent=message; }
   async function imageData(file) {
-    if (!file || !/^image\\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Choose a JPEG, PNG or WebP image.");
+    if (!file || !/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error("Choose a JPEG, PNG or WebP image.");
     if (typeof createImageBitmap !== "function") return await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(file);});
     const bitmap=await createImageBitmap(file), scale=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));
     const canvas=document.createElement("canvas"); canvas.width=Math.round(bitmap.width*scale);canvas.height=Math.round(bitmap.height*scale);
