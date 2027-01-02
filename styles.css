@@ -1290,36 +1290,38 @@ input, select, textarea, button { max-width:100%; }
 }
 
 
-/* MTMM member account — WhatsApp-inspired business cover and overlapping avatar */
-.member-account-view{display:none!important;padding:0!important;min-height:100svh;background:#0b0c0e;color:#f7f7f7}
+/* MTMM WhatsApp-inspired compact member profile */
+.member-account-view{display:none!important;min-height:100svh;padding:0!important;background:#0b0c0e;color:#f5f6f7}
 .member-account-view.is-active{display:block!important}
-.member-account-topbar{height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;border-bottom:1px solid #252832;background:#101116}
-.member-account-topbar>span{font:700 9px "Space Mono",monospace;letter-spacing:1.3px;color:#a5a8b0}
-.member-account-back,.member-account-logout{border:1px solid #30333d;border-radius:999px;background:#1b1e27;color:#ffcc00;min-height:36px;padding:0 13px;font-size:12px;font-weight:700}
-.member-account-logout{color:#c8cbd1}
-.member-profile-cover{position:relative;height:clamp(230px,43vh,390px);background:linear-gradient(135deg,#252a33,#11141b);background-position:center;background-size:cover;border-bottom:1px solid #292c35;cursor:pointer;outline-offset:-5px}
-.member-cover-tools{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;gap:10px;padding:17px 16px;color:#fff;text-shadow:0 1px 5px #000;font:700 8px "Space Mono",monospace;letter-spacing:1px}
-.member-profile-body{position:relative;margin-top:0;padding:0 22px 35px;min-height:350px;border-radius:26px 26px 0 0;background:#0b0c0e}
-.member-profile-avatar-wrap{position:relative;width:clamp(142px,36vw,190px);height:clamp(142px,36vw,190px);margin:-92px auto 0}
-.member-profile-avatar{position:relative;display:grid;place-items:center;width:100%;height:100%;overflow:hidden;border:6px solid #0b0c0e;border-radius:50%;background:#292e38;color:#ffcc00;font:700 40px "Fraunces",Georgia,serif;cursor:pointer;box-shadow:0 0 0 3px #ffcc00}
+.member-account-topbar{position:sticky;top:0;z-index:5;height:58px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 16px;border-bottom:1px solid #292d36;background:#111318}
+.member-account-topbar>strong{color:#f4f4f5;font-size:16px;font-weight:700}
+.member-account-back,.member-account-logout{min-height:38px;padding:0 14px;border:1px solid #343945;border-radius:20px;background:#20232b;color:#ffcc00;font-size:13px;font-weight:700}
+.member-account-logout{color:#d4d7dd}
+.member-profile-content{width:min(100%,620px);margin:0 auto;padding:26px 18px 44px}
+.member-profile-identity{display:flex;flex-direction:column;align-items:center;text-align:center;padding:12px 0 25px}
+.member-profile-avatar{position:relative;display:grid;place-items:center;width:112px;height:112px;margin:0 0 17px;padding:0;overflow:hidden;border:3px solid #ffcc00;border-radius:50%;background:#252a34;color:#ffcc00;font:700 36px "Fraunces",Georgia,serif;cursor:pointer}
 .member-profile-avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.member-profile-add{position:absolute;right:2px;bottom:2px;display:grid;place-items:center;width:47px;height:47px;border:4px solid #0b0c0e;border-radius:50%;background:#ffcc00;color:#17130a;font-size:31px;line-height:1}
-.member-profile-name-row{display:flex;flex-direction:column;align-items:center;gap:7px;margin-top:24px;text-align:center}
-.member-profile-name-row h2{margin:0;color:#fff;font:600 clamp(28px,7vw,39px)/1.1 "Fraunces",Georgia,serif;letter-spacing:-.7px}
-.member-profile-edit-hint{color:#777e89;font-size:9px}
-.member-profile-role{margin:10px 0 24px;color:#ffcc00;font:700 10px "Space Mono",monospace;letter-spacing:1.2px;text-align:center}
-.member-profile-store{display:flex;align-items:center;gap:15px;max-width:520px;margin:0 auto;padding:17px;border:1px solid #292d37;border-radius:17px;background:#14161d}
-.member-profile-store-icon{display:grid;place-items:center;flex:0 0 62px;height:62px;border-radius:13px;background:#252a34;color:#ffcc00;font-size:28px}
-.member-profile-store>div{display:grid;gap:6px;min-width:0}
-.member-profile-store small{color:#8f96a1;font:10px "Space Mono",monospace}
-.member-profile-store strong{color:#ffcc00;font-size:17px;overflow-wrap:anywhere}
-.member-profile-store>div>span{color:#a7abb3;font-size:12px}
-.member-profile-tags{display:flex;flex-wrap:wrap;justify-content:center;gap:9px;margin:20px 0}
-.member-profile-tags span{padding:9px 14px;border:1px solid #343843;border-radius:999px;color:#b9bdc5;font-size:11px}
-.member-profile-note{max-width:520px;margin:20px auto 0;color:#9298a2;font-size:12px;line-height:1.7}
-.member-profile-status{max-width:520px;margin:12px auto 0;color:#ffcc00;font-size:11px;line-height:1.5}
-@media(min-width:760px){.member-profile-cover{height:350px}.member-profile-body{padding-top:0}.member-profile-store{margin-top:5px}}
-
+.member-profile-camera{position:absolute;right:0;bottom:0;display:grid;place-items:center;width:31px;height:31px;border:3px solid #0b0c0e;border-radius:50%;background:#ffcc00;color:#17130a;font-size:22px;line-height:1}
+.member-profile-identity h2{margin:0;color:#fff;font:600 27px/1.2 "Fraunces",Georgia,serif}
+.member-profile-identity>p{margin:8px 0 5px;color:#ffcc00;font:700 10px "Space Mono",monospace;letter-spacing:1.1px}
+.member-profile-edit-hint{color:#818894;font-size:11px}
+.member-profile-details{padding:19px 17px 16px;border:1px solid #292d37;border-radius:16px;background:#14161d}
+.member-profile-section-heading{margin:0 0 12px;color:#ffcc00;font:700 10px "Space Mono",monospace;letter-spacing:1.2px}
+.member-profile-detail-row{display:flex;align-items:center;gap:13px;padding:8px 0 18px}
+.member-profile-detail-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#252a34;color:#ffcc00;font-size:21px}
+.member-profile-detail-row>div,.member-business-copy{display:grid;gap:5px;min-width:0;text-align:left}
+.member-profile-detail-row small,.member-business-copy small{color:#858d99;font:9px "Space Mono",monospace;letter-spacing:.5px}
+.member-profile-detail-row strong{color:#f1f2f4;font-size:14px}
+.member-business-heading{padding-top:17px;border-top:1px solid #292d37}
+.member-profile-business{display:flex;align-items:center;gap:13px;width:100%;padding:13px;border:1px solid #303540;border-radius:13px;background:#1a1d25;text-align:left;cursor:pointer}
+.member-business-avatar{display:grid;place-items:center;flex:0 0 48px;height:48px;border-radius:12px;background:#292e38;color:#ffcc00;font-size:23px}
+.member-business-copy{flex:1}
+.member-business-copy strong{color:#ffcc00;font-size:16px;overflow-wrap:anywhere}
+.member-business-copy>span{color:#a5abb5;font-size:12px}
+.member-business-edit{display:grid;place-items:center;width:30px;height:30px;border:1px solid #514522;border-radius:50%;color:#ffcc00;font-size:20px}
+.member-profile-note{margin:17px 2px 0;color:#9298a2;font-size:11px;line-height:1.6}
+.member-profile-status{margin:10px 2px 0;color:#ffcc00;font-size:11px;line-height:1.5}
+@media(min-width:760px){.member-profile-content{padding-top:38px}.member-profile-details{padding:23px}}
 
 /* MTMM trader self-registration: store-authorised onboarding. */
 .trader-create-view{display:none!important;min-height:100svh;padding:28px 18px 42px;background:#0b0c0e;color:#f5f6f7}
