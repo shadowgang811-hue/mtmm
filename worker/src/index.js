@@ -404,10 +404,16 @@ async function traderRequestCreate(request, env) {
       SELECT id FROM users WHERE firebase_uid = ? AND email = ? COLLATE NOCASE LIMIT 1
     `).bind(identity.uid, identity.email).first();
     if (!existingUser) return json({ error: "Your pending trader request exists, but its account record needs the chairperson's assistance." }, 409);
-    await env.DB.prepare(`
-      UPDATE users SET full_name = ?, phone = ?, gender = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
-      WHERE id = ? AND firebase_uid = ?
-    `).bind(fullName, phone, gender, existingUser.id, identity.uid).run();
+    await env.DB.batch([
+      env.DB.prepare(`
+        UPDATE users SET full_name = ?, phone = ?, gender = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+        WHERE id = ? AND firebase_uid = ?
+      `).bind(fullName, phone, gender, existingUser.id, identity.uid),
+      env.DB.prepare(`
+        UPDATE trader_registration_requests SET full_name = ?, phone = ?, gender = ?
+        WHERE id = ? AND status = 'pending'
+      `).bind(fullName, phone, gender, pendingRequest.id)
+    ]);
     return json({
       request: { id: pendingRequest.id, status: "pending" },
       user: { id: existingUser.id, fullName, phone, email: identity.email, gender, role: "trader" },
