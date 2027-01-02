@@ -34,6 +34,7 @@ document.querySelectorAll("[data-login-role]").forEach((button) => button.addEve
 
 function showView(name) {
   if (name === "trader-create") showTraderStep("identity");
+  if (name === "member-account") window.scrollTo?.(0, 0);
   views.forEach((view) => view.classList.toggle("is-active", view.dataset.view === name));
   const storeSetupActive = name === "store-create";
   const chairDashboardActive = name === "chair-dashboard" || name === "committee-page" || name === "traders-page" || name === "activity-page";
@@ -1379,8 +1380,8 @@ async function loadMemberAccountPhotos() {
     if (!response.ok) return;
     const imageUrl = URL.createObjectURL(await response.blob());
     if (kind === "store") {
-      const cover = document.querySelector("[data-member-business-cover]");
-      if (cover) cover.style.backgroundImage = 'linear-gradient(180deg,rgba(8,10,14,.18),rgba(8,10,14,.64)),url("' + imageUrl + '")';
+      const businessAvatar = document.querySelector(".member-business-avatar");
+      if (businessAvatar) { businessAvatar.style.backgroundImage = 'url("' + imageUrl + '")'; businessAvatar.textContent = ""; }
     } else {
       const image = document.querySelector("[data-member-profile-image]");
       const initials = document.querySelector("[data-member-profile-initials]");
@@ -1415,8 +1416,8 @@ function bindMemberPhotoEditor(targetSelector, inputSelector, kind, maxDimension
       const dataUrl = await prepareImage(file, maxDimension);
       await uploadProfilePhoto(kind, dataUrl);
       if (kind === "store") {
-        const cover = document.querySelector("[data-member-business-cover]");
-        if (cover) cover.style.backgroundImage = 'linear-gradient(180deg,rgba(8,10,14,.18),rgba(8,10,14,.64)),url("' + dataUrl + '")';
+        const businessAvatar = document.querySelector(".member-business-avatar");
+        if (businessAvatar) { businessAvatar.style.backgroundImage = 'url("' + dataUrl + '")'; businessAvatar.textContent = ""; }
       } else {
         const image = document.querySelector("[data-member-profile-image]");
         const initials = document.querySelector("[data-member-profile-initials]");
