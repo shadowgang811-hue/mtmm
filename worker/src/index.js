@@ -150,7 +150,7 @@ async function mediaUpload(request, env) {
   if (!profile) return json({ error: "Please sign in before uploading photos." }, 401);
   const body = await readJson(request);
   const kind = String(body.kind || "");
-  if (!["store", "chair", "profile"].includes(kind)) return json({ error: "Unsupported photo type." }, 400);
+  if (!["store", "chair", "profile", "business"].includes(kind)) return json({ error: "Unsupported photo type." }, 400);
   const { bytes, contentType, extension } = dataUrlBytes(body.dataUrl);
   if (kind === "store" && !profile.store?.id) return json({ error: "Your MTMM account is not linked to a store." }, 403);
   const ownerId = kind === "store" ? profile.store.id : profile.user.id;
@@ -162,7 +162,7 @@ async function mediaUpload(request, env) {
 async function mediaGet(request, env, kind) {
   const profile = await currentProfile(request, env);
   if (!profile) return json({ error: "Please sign in to view this photo." }, 401);
-  if (!["store", "chair", "profile"].includes(kind)) return json({ error: "Photo not found." }, 404);
+  if (!["store", "chair", "profile", "business"].includes(kind)) return json({ error: "Photo not found." }, 404);
   if (kind === "store" && !profile.store?.id) return json({ error: "Your MTMM account is not linked to a store." }, 403);
   const ownerId = kind === "store" ? profile.store.id : profile.user.id;
   const extensions = ["jpg", "png", "webp"];
@@ -963,6 +963,7 @@ export default {
       else if (url.pathname === "/media/store" && request.method === "GET") response = await mediaGet(request, env, "store");
       else if (url.pathname === "/media/chair" && request.method === "GET") response = await mediaGet(request, env, "chair");
       else if (url.pathname === "/media/profile" && request.method === "GET") response = await mediaGet(request, env, "profile");
+      else if (url.pathname === "/media/business" && request.method === "GET") response = await mediaGet(request, env, "business");
       else if (url.pathname === "/login" && request.method === "POST") response = await login(request, env);
       else if (url.pathname === "/account/delete" && request.method === "POST") response = await deleteChairpersonAccount(request, env);
       else if (url.pathname === "/logout" && request.method === "POST") response = await logout(request, env);

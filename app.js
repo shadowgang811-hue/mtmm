@@ -1391,7 +1391,7 @@ async function loadMemberAccountPhotos() {
       if (initials) initials.hidden = true;
     }
   };
-  await Promise.allSettled([loadPhoto("store"), loadPhoto("profile")]);
+  await Promise.allSettled([loadPhoto(currentProfile?.user?.role === "trader" ? "business" : "store"), loadPhoto("profile")]);
 }
 
 function bindMemberPhotoEditor(targetSelector, inputSelector, kind, maxDimension) {
@@ -1416,8 +1416,9 @@ function bindMemberPhotoEditor(targetSelector, inputSelector, kind, maxDimension
     try {
       if (status) status.textContent = "Preparing photo…";
       const dataUrl = await prepareImage(file, maxDimension);
-      await uploadProfilePhoto(kind, dataUrl);
-      if (kind === "store") {
+      const uploadKind = kind === "store" && currentProfile?.user?.role === "trader" ? "business" : kind;
+      await uploadProfilePhoto(uploadKind, dataUrl);
+      if (kind === "store" || kind === "business") {
         const businessAvatar = document.querySelector(".member-business-avatar");
         if (businessAvatar) { businessAvatar.style.backgroundImage = 'url("' + dataUrl + '")'; businessAvatar.textContent = ""; }
         const cover = document.querySelector(".mtmm-business-cover");
