@@ -42,10 +42,14 @@ Existing MTMM Firebase project, user records and store memberships are unchanged
 
 1. Open the Pages production site and confirm the market loads.
 2. Open `https://mtmm-api.shadowgang811.workers.dev/products`; it should return a JSON `products` array (empty is valid before sellers publish).
-3. Sign in as an active trader or chairperson and publish a test product with a photo.
-4. Confirm the product appears publicly, opens in product details and can be added to the basket.
-5. Place a test order and confirm it appears in the store's Orders workspace.
-6. Payment is not processed by MTMM; customers and stores arrange payment and delivery directly.
+3. Register a test trader: confirm the chairperson email lookup reports a real store, complete SMS verification and check the welcome page.
+4. Confirm the new trader can enter the marketplace but sees the pending-approval message on Sell and cannot publish through the API.
+5. Sign in as that store's chairperson, open Activity, approve the trader, and confirm the trader appears in the active trader list.
+6. Sign in as the trader again and confirm Sell now opens product publishing.
+7. From the chairperson dashboard, tap Market and confirm the full marketplace view returns.
+8. Confirm a published product appears publicly, opens in product details and can be added to the basket.
+9. Place a test order and confirm it appears in the store's Orders workspace.
+10. Payment is not processed by MTMM; customers and stores arrange payment and delivery directly.
 
 ## Marketplace API routes
 
