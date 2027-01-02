@@ -450,22 +450,42 @@ async function traderRequestDecision(request, env, requestId) {
   if (!application) return json({ error: "This request is no longer pending or does not belong to your store." }, 404);
   const user = await env.DB.prepare("SELECT id FROM users WHERE firebase_uid = ? AND email = ? COLLATE NOCASE LIMIT 1")
     .bind(application.firebase_uid, application.email).first();
-  if (!user) return json({ error: "The trader account record could not be found. Please contact MTMM support." }, 409);
-  const membershipStatus = decision === "approve" ? "active" : "suspended";
-  const result = await env.DB.prepare(`
-    UPDATE store_members SET status = ?
-    WHERE store_id = ? AND user_id = ? AND role = 'trader' AND status = 'pending'
-  `).bind(membershipStatus, profile.store.id, user.id).run();
-  if (!Number(result.meta?.changes || 0)) return json({ error: "This trader membership is no longer awaiting approval." }, 409);
-  await env.DB.prepare(`
+  const userId = user?.id || crypto.randomUUID();
+  const membership = user ? await env.DB.prepare("SELECT id, status FROM store_members WHERE store_id = ? AND user_id = ? AND role = 'trader' LIMIT 1")
+    .bind(profile.store.id, userId).first() : null;
+  const statements = [];
+  if (decision === "approve") {
+    if (!user) {
+      statements.push(env.DB.prepare("INSERT INTO users (id, full_name, phone, email, gender, firebase_uid) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(userId, application.full_name, application.phone, application.email, application.gender, application.firebase_uid));
+      statements.push(env.DB.prepare("INSERT INTO store_members (id, store_id, user_id, role, status, last_seen_at) VALUES (?, ?, ?, 'trader', 'active', strftime('%Y-%m-%dT%H:%M:%fZ','now'))")
+        .bind(crypto.randomUUID(), profile.store.id, userId));
+    } else if (membership) {
+      statements.push(env.DB.prepare("UPDATE store_members SET status = 'active' WHERE id = ? AND status IN ('pending','active')")
+        .bind(membership.id));
+    } else {
+      statements.push(env.DB.prepare("INSERT INTO store_members (id, store_id, user_id, role, status, last_seen_at) VALUES (?, ?, ?, 'trader', 'active', strftime('%Y-%m-%dT%H:%M:%fZ','now'))")
+        .bind(crypto.randomUUID(), profile.store.id, userId));
+    }
+  } else if (user && membership) {
+    statements.push(env.DB.prepare("UPDATE store_members SET status = 'suspended' WHERE id = ? AND status = 'pending'")
+      .bind(membership.id));
+  }
+  statements.push(env.DB.prepare(`
     UPDATE trader_registration_requests
     SET status = ?, decided_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), decided_by = ?
     WHERE id = ? AND store_id = ? AND status = 'pending'
-  `).bind(decision === "approve" ? "approved" : "rejected", profile.user.id, requestId, profile.store.id).run();
+  `).bind(decision === "approve" ? "approved" : "rejected", profile.user.id, requestId, profile.store.id));
+  try {
+    await env.DB.batch(statements);
+  } catch (error) {
+    if (/unique|constraint/i.test(String(error?.message || ""))) return json({ error: "The trader account could not be linked because its email or phone is already registered." }, 409);
+    throw error;
+  }
   return json({
     success: true,
     decision: decision === "approve" ? "approved" : "rejected",
-    member: { id: user.id, fullName: application.full_name, phone: application.phone, email: application.email, role: "trader" }
+    member: { id: userId, fullName: application.full_name, phone: application.phone, email: application.email, role: "trader" }
   }, 200);
 }
 
