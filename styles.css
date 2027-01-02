@@ -1449,3 +1449,309 @@ input, select, textarea, button { max-width:100%; }
 .app-shell.member-account-mode .mtmm-account-panel [data-account-product-form] input,.app-shell.member-account-mode .mtmm-account-panel [data-account-product-form] select,.app-shell.member-account-mode .mtmm-account-panel [data-account-product-form] textarea{background:#0d0f14;color:#fff;border:1px solid #343945}
 .app-shell.member-account-mode .mtmm-message-layout{width:min(100%,760px);margin:0 auto}
 @media(max-width:480px){.app-shell.member-account-mode .mtmm-profile-hero{min-height:300px}.app-shell.member-account-mode .mtmm-business-cover{height:165px}.app-shell.member-account-mode .mtmm-profile-avatar{margin-top:105px;width:108px;height:108px;flex-basis:108px}.app-shell.member-account-mode .mtmm-panel-heading{align-items:flex-start}.app-shell.member-account-mode .mtmm-panel-heading p{max-width:190px}.app-shell.member-account-mode .mtmm-add-product{white-space:nowrap;font-size:11px}.app-shell.member-account-mode .mtmm-product-grid{gap:8px}.app-shell.member-account-mode .mtmm-product-info{padding:9px}}
+
+
+/* MTMM member account — unified dark trader workspace refresh */
+body.member-account-body,
+body.member-account-body .app-shell,
+body.member-account-body .app-shell > .entry-panel,
+body.member-account-body .app-shell > .entry-panel > .member-account-view {
+  background:#0b0d12 !important;
+  color:#f4f5f7 !important;
+}
+body.member-account-body .app-shell > .entry-panel > .member-account-view {
+  display:flex !important;
+  flex-direction:column;
+  min-height:100svh;
+}
+body.member-account-body .member-account-topbar {
+  height:62px;
+  min-height:62px;
+  padding:0 18px;
+  background:rgba(15,17,23,.96);
+  border-bottom:1px solid #252a35;
+}
+body.member-account-body .member-account-topbar strong {
+  color:#f7f7f8;
+  font-size:16px;
+  letter-spacing:.2px;
+}
+body.member-account-body .member-account-back,
+body.member-account-body .member-account-logout {
+  min-height:38px;
+  border:1px solid #303644;
+  border-radius:12px;
+  background:#191e28;
+  color:#d9dde5;
+}
+body.member-account-body .member-account-logout { color:#ffcf24; }
+body.member-account-body .mtmm-account-content {
+  width:min(100%,900px);
+  padding:0 0 calc(40px + env(safe-area-inset-bottom));
+}
+body.member-account-body .mtmm-profile-hero {
+  min-height:0;
+  padding:0 18px 25px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-start;
+  text-align:center;
+  background:linear-gradient(180deg,#171c27 0%,#10131a 65%,#0b0d12 100%);
+}
+body.member-account-body .mtmm-business-cover {
+  position:relative;
+  z-index:0;
+  inset:auto;
+  width:100%;
+  height:clamp(150px,30vw,220px);
+  margin:0;
+  border:0;
+  border-radius:0 0 20px 20px;
+  background-color:#202633;
+  background-size:cover;
+  background-position:center;
+  overflow:hidden;
+}
+body.member-account-body .mtmm-cover-shade {
+  background:linear-gradient(180deg,#07090b22 0%,#0b0d12 100%);
+}
+body.member-account-body .mtmm-cover-edit {
+  top:12px;
+  right:12px;
+  padding:8px 12px;
+  border:1px solid #ffffff30;
+  border-radius:10px;
+  background:#0b0d12b8;
+  color:#f4f5f7;
+  font-size:11px;
+}
+body.member-account-body .mtmm-profile-avatar {
+  width:104px;
+  height:104px;
+  flex-basis:104px;
+  margin:-52px 0 13px;
+  border:3px solid #ffca05;
+  box-shadow:0 0 0 6px #0b0d12,0 12px 32px #0008;
+  background:#202633;
+  color:#ffca05;
+}
+body.member-account-body .mtmm-profile-name { gap:7px; }
+body.member-account-body .mtmm-profile-name h2 {
+  color:#f7f7f8;
+  font:700 clamp(24px,5vw,30px)/1.15 Manrope,sans-serif;
+}
+body.member-account-body .mtmm-profile-name p {
+  margin:0;
+  color:#ffca05;
+  font:700 10px Space Mono,monospace;
+  letter-spacing:1.5px;
+}
+body.member-account-body .mtmm-profile-name strong {
+  color:#dfe3eb;
+  font-size:14px;
+}
+body.member-account-body .mtmm-profile-name small { color:#929aaa; }
+body.member-account-body .mtmm-photo-status {
+  width:min(100% - 36px,760px);
+  min-height:18px;
+  margin:8px auto 2px;
+  color:#ffcf24;
+  font-size:12px;
+}
+body.member-account-body .mtmm-account-tabs {
+  position:sticky;
+  top:62px;
+  z-index:4;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:8px;
+  margin:14px 16px 0;
+  padding:6px;
+  border:1px solid #292f3b;
+  border-radius:16px;
+  background:#141821;
+  box-shadow:0 8px 24px #0003;
+}
+body.member-account-body .mtmm-account-tabs button {
+  min-width:0;
+  min-height:48px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  padding:0 12px;
+  border:1px solid transparent;
+  border-radius:11px;
+  background:transparent;
+  color:#aab1bf;
+  font-size:14px;
+  font-weight:700;
+  transition:background .18s ease,color .18s ease,border-color .18s ease;
+}
+body.member-account-body .mtmm-account-tabs button span { font-size:17px; margin:0; }
+body.member-account-body .mtmm-account-tabs button b {
+  min-width:21px;
+  height:21px;
+  display:inline-grid;
+  place-items:center;
+  margin:0;
+  padding:0 5px;
+  border-radius:20px;
+  background:#252c39;
+  color:#dce1e9;
+  font-size:11px;
+}
+body.member-account-body .mtmm-account-tabs button.is-active {
+  border-color:#574b1e;
+  background:linear-gradient(135deg,#332b12,#211f18);
+  color:#ffcf24;
+  box-shadow:inset 0 0 0 1px #ffcf2414;
+}
+body.member-account-body .mtmm-account-tabs button.is-active b {
+  background:#ffcf24;
+  color:#17140a;
+}
+body.member-account-body .mtmm-account-panel { padding:22px 16px 30px; }
+body.member-account-body .mtmm-panel-heading {
+  width:min(100%,760px);
+  align-items:center;
+  margin:0 auto 17px;
+}
+body.member-account-body .mtmm-panel-heading h3,
+body.member-account-body .mtmm-message-heading h3 {
+  color:#f5f6f8;
+  font-size:19px;
+}
+body.member-account-body .mtmm-panel-heading p {
+  color:#929aaa;
+  font-size:12px;
+  line-height:1.5;
+}
+body.member-account-body .mtmm-add-product,
+body.member-account-body .mtmm-message-heading button {
+  min-height:42px;
+  border:1px solid #806b19;
+  border-radius:12px;
+  background:#ffca05;
+  color:#17140a;
+  padding:0 15px;
+  font-size:12px;
+  font-weight:800;
+}
+body.member-account-body .mtmm-product-grid {
+  width:min(100%,760px);
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+body.member-account-body .mtmm-product-card {
+  border:1px solid #2b303b;
+  border-radius:15px;
+  background:#151922;
+  box-shadow:0 8px 22px #0002;
+}
+body.member-account-body .mtmm-product-card>img {
+  width:100%;
+  aspect-ratio:1.15/1;
+  height:auto;
+  object-fit:cover;
+  background:#202633;
+}
+body.member-account-body .mtmm-product-info { gap:7px; padding:12px; }
+body.member-account-body .mtmm-product-info strong {
+  color:#f5f6f8;
+  font-size:14px;
+}
+body.member-account-body .mtmm-product-info small {
+  color:#929aaa;
+  font-size:11px;
+}
+body.member-account-body .mtmm-product-info b {
+  color:#ffcf24;
+  font-size:14px;
+}
+body.member-account-body .mtmm-product-info button {
+  border:1px solid #3a414e;
+  border-radius:9px;
+  background:#202633;
+  color:#e6e9ef;
+  padding:7px 11px;
+}
+body.member-account-body .mtmm-empty {
+  color:#aab1bf;
+  border-color:#2b303b;
+  background:#151922;
+}
+body.member-account-body .mtmm-account-panel [data-account-product-form] {
+  background:#151922;
+  border-color:#303644;
+  color:#f4f5f7;
+}
+body.member-account-body .mtmm-account-panel [data-account-product-form] label { color:#c9cfda; }
+body.member-account-body .mtmm-account-panel [data-account-product-form] input,
+body.member-account-body .mtmm-account-panel [data-account-product-form] select,
+body.member-account-body .mtmm-account-panel [data-account-product-form] textarea {
+  border:1px solid #353d4b;
+  border-radius:10px;
+  background:#0e1219;
+  color:#f5f6f8;
+}
+body.member-account-body .mtmm-form-actions button {
+  border:1px solid #3a414e;
+  border-radius:10px;
+  background:#202633;
+  color:#e7eaf0;
+}
+body.member-account-body .mtmm-form-actions button[type=submit] {
+  border-color:#806b19;
+  background:#ffca05;
+  color:#17140a;
+}
+body.member-account-body .mtmm-message-layout {
+  width:min(100%,760px);
+  min-height:440px;
+  border:1px solid #2b303b;
+  border-radius:16px;
+  background:#151922;
+}
+body.member-account-body .mtmm-thread-list {
+  background:#151922;
+  border-color:#2b303b;
+}
+body.member-account-body .mtmm-thread-list>input,
+body.member-account-body .mtmm-new-message>input {
+  border:1px solid #343c4a;
+  background:#0e1219;
+  color:#f5f6f8;
+}
+body.member-account-body .mtmm-chat { background:#10141c; }
+body.member-account-body .mtmm-chat-top { color:#f5f6f8; border-color:#2b303b; }
+body.member-account-body .mtmm-chat-empty { color:#aab1bf; }
+body.member-account-body .mtmm-bubble { background:#252c39; color:#f5f6f8; }
+body.member-account-body .mtmm-bubble.mine { background:#5a4a0d; color:#fff4c2; }
+body.member-account-body .mtmm-chat-compose {
+  background:#151922;
+  border-color:#2b303b;
+}
+body.member-account-body .mtmm-chat-compose input {
+  border:1px solid #343c4a;
+  background:#0e1219;
+  color:#f5f6f8;
+}
+body.member-account-body .mtmm-chat-compose button {
+  background:#ffca05;
+  color:#17140a;
+}
+@media(max-width:480px) {
+  body.member-account-body .mtmm-profile-hero { padding-bottom:22px; }
+  body.member-account-body .mtmm-business-cover { height:158px; }
+  body.member-account-body .mtmm-profile-avatar { width:96px;height:96px;flex-basis:96px;margin-top:-48px; }
+  body.member-account-body .mtmm-account-tabs { margin-left:12px;margin-right:12px; }
+  body.member-account-body .mtmm-account-tabs button { min-height:46px;font-size:13px; }
+  body.member-account-body .mtmm-account-panel { padding-left:12px;padding-right:12px; }
+  body.member-account-body .mtmm-panel-heading { align-items:flex-start; }
+  body.member-account-body .mtmm-panel-heading p { max-width:190px; }
+  body.member-account-body .mtmm-add-product { white-space:nowrap;font-size:11px;padding:0 11px; }
+  body.member-account-body .mtmm-product-grid { gap:9px; }
+  body.member-account-body .mtmm-product-info { padding:10px; }
+}
