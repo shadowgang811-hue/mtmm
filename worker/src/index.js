@@ -465,23 +465,27 @@ async function traderRequestCreate(request, env) {
     `).bind(fullName, phone, gender, identity.uid, userId).run();
   } else {
     userId = crypto.randomUUID();
-    await env.DB.prepare(`
-      INSERT INTO users (id, full_name, phone, email, gender, firebase_uid)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `).bind(userId, fullName, phone, identity.email, gender, identity.uid).run();
   }
 
   const requestId = crypto.randomUUID();
   const memberId = crypto.randomUUID();
   try {
-    await env.DB.batch([
+    const statements = [];
+    if (!existing) {
+      statements.push(env.DB.prepare(`
+        INSERT INTO users (id, full_name, phone, email, gender, firebase_uid)
+        VALUES (?, ?, ?, ?, ?, ?)
+      `).bind(userId, fullName, phone, identity.email, gender, identity.uid));
+    }
+    statements.push(
       env.DB.prepare(`INSERT INTO store_members (id, store_id, user_id, role, status, last_seen_at)
         VALUES (?, ?, ?, 'trader', 'pending', strftime('%Y-%m-%dT%H:%M:%fZ','now'))
         ON CONFLICT(store_id, user_id) DO UPDATE SET status = 'pending'`).bind(memberId, store.id, userId),
       env.DB.prepare(`INSERT INTO trader_registration_requests
         (id, store_id, chairperson_email, full_name, phone, email, gender, firebase_uid, status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).bind(requestId, store.id, chairpersonEmail, fullName, phone, identity.email, gender, identity.uid)
-    ]);
+    );
+    await env.DB.batch(statements);
   } catch (error) {
     if (/unique|constraint/i.test(String(error?.message || ""))) return json({ error: "This email or phone number is already registered or has a pending request. Please contact the store chairperson." }, 409);
     throw error;
