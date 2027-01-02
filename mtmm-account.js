@@ -109,7 +109,7 @@
     $("[data-message-search]")?.addEventListener("input",e=>{$$("[data-thread-id]").forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase()));});
   }
   document.addEventListener("DOMContentLoaded",()=>{bindMessaging();$$("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.accountTab)));$("[data-account-add-product]")?.addEventListener("click",()=>openProductForm());$("[data-product-cancel]")?.addEventListener("click",()=>{$("[data-account-product-form]").hidden=true;});$("[data-account-product-form]")?.addEventListener("submit",saveProduct);$("[data-account-products]")?.addEventListener("click",e=>{const b=e.target.closest("[data-product-edit]");if(b){const p=productCache.find(x=>x.id===b.dataset.productEdit);if(p)openProductForm(p);}});
-    const original=window.openAccountFromMarket; if(typeof original==="function")window.openAccountFromMarket=async function(profile){await original(profile);if(profile?.user?.role==="trader"||window.mtmmCurrentRole==="trader"){$("[data-account-tab='products']").hidden=false;activateTab("products");loadProducts();}else{$("[data-account-tab='products']").hidden=true;activateTab("messages");}loadCoverPhotos();};
+
   });
   const originalOpen=window.openAccountFromMarket;
   if(typeof originalOpen==="function")window.openAccountFromMarket=async function(profile){await originalOpen(profile);window.mtmmCurrentUserId=profile?.user?.id||"";const role=profile?.user?.role;if(role==="trader"){$("[data-account-tab='products']").hidden=false;activateTab("products");loadProducts();}else{$("[data-account-tab='products']").hidden=true;activateTab("messages");}loadCoverPhotos();};
