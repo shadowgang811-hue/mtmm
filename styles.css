@@ -1407,3 +1407,45 @@ input, select, textarea, button { max-width:100%; }
 .mtmm-chat{display:flex;flex-direction:column;min-width:0;min-height:430px}.mtmm-chat-top{padding:14px;border-bottom:1px solid #edf0ed;font-weight:800}.mtmm-chat-messages{flex:1;max-height:340px;overflow:auto;padding:14px;display:flex;flex-direction:column;gap:9px;background:#f8faf8}.mtmm-bubble{max-width:82%;padding:9px 12px;border-radius:13px;background:#fff;border:1px solid #e5ebe6;font-size:13px;overflow-wrap:anywhere;align-self:flex-start}.mtmm-bubble.mine{align-self:flex-end;background:#dff4e6;border-color:#d2eddb}.mtmm-bubble small{display:block;color:#879188;font-size:9px;margin-top:4px}.mtmm-chat-compose{display:flex;gap:7px;padding:10px;border-top:1px solid #e7ece8}.mtmm-chat-compose input{min-width:0;flex:1;border:1px solid #dce5de;border-radius:10px;padding:10px}.mtmm-chat-compose button{border:0;border-radius:10px;background:#0b9e4c;color:#fff;padding:0 15px;font-weight:800}.mtmm-chat-empty{margin:auto;text-align:center;color:#7b887f;padding:24px}.mtmm-chat-empty span{font-size:30px}.mtmm-chat-empty strong{display:block;color:#26372b;margin:8px}.mtmm-new-message{margin-top:12px;padding:14px;border:1px solid #dfe8e1;border-radius:13px;background:#f8fbf8}.mtmm-new-message[hidden]{display:none}.mtmm-new-message>div{display:flex;justify-content:space-between;margin-bottom:12px}.mtmm-new-message button{border:0;background:transparent;font-size:20px}.mtmm-user-result{width:100%;display:block;text-align:left;padding:10px;border:0;border-bottom:1px solid #e7ece8;background:#fff;color:#243329}
 @media(max-width:620px){.mtmm-product-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mtmm-product-card img{height:125px}.mtmm-panel-heading{align-items:flex-start}.mtmm-panel-heading h3{font-size:18px}.mtmm-add-product{font-size:12px;padding:10px}.mtmm-message-layout{grid-template-columns:1fr;min-height:0}.mtmm-thread-list{border-right:0;border-bottom:1px solid #e5eae6}.mtmm-chat{min-height:360px}.mtmm-form-row{grid-template-columns:1fr}.mtmm-profile-name h2{font-size:27px}}
 
+
+
+/* Standalone member/trader profile: keep it completely separate from the welcome and auth screens. */
+.app-shell.member-account-mode{display:block;width:100%;max-width:none;min-height:100svh;margin:0;background:#0b0c0e;box-shadow:none}
+.app-shell.member-account-mode>.hero{display:none!important}
+.app-shell.member-account-mode>.entry-panel{display:block!important;width:100%;min-height:100svh;margin:0;padding:0!important;background:#0b0c0e!important;color:#f5f6f7}
+.app-shell.member-account-mode>.entry-panel>.panel-top{display:none!important}
+.app-shell.member-account-mode .member-account-view{width:100%;min-height:100svh;margin:0;padding:0!important;background:#0b0c0e;color:#f5f6f7}
+.app-shell.member-account-mode .member-account-topbar{position:sticky;top:0;min-height:64px;height:64px;padding:0 max(16px,calc((100vw - 900px)/2));background:rgba(17,19,24,.96);border-bottom:1px solid #292d36;backdrop-filter:blur(16px)}
+.app-shell.member-account-mode .mtmm-account-content{width:min(100%,900px);margin:0 auto;padding:0 0 calc(36px + env(safe-area-inset-bottom))}
+.app-shell.member-account-mode .mtmm-profile-hero{position:relative;min-height:320px;padding:0 18px 24px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;text-align:center;isolation:isolate}
+.app-shell.member-account-mode .mtmm-business-cover{position:absolute;z-index:-1;inset:0 0 auto;height:190px;border:0;border-radius:0;background:linear-gradient(180deg,#252a34 0%,#14161d 100%);background-size:cover;background-position:center;cursor:pointer}
+.app-shell.member-account-mode .mtmm-cover-shade{position:absolute;inset:0;background:linear-gradient(180deg,#08090a22 0%,#0b0c0e 100%)}
+.app-shell.member-account-mode .mtmm-cover-edit{position:absolute;right:14px;top:14px;padding:8px 11px;border:1px solid #ffffff35;border-radius:20px;background:#090a0b88;color:#fff;font-size:10px}
+.app-shell.member-account-mode .mtmm-profile-avatar{width:116px;height:116px;flex:0 0 116px;margin:125px 0 12px;border:3px solid #ffcc00;box-shadow:0 0 0 5px #0b0c0e;background:#252a34;color:#ffcc00}
+.app-shell.member-account-mode .mtmm-profile-name{display:grid;justify-items:center;gap:6px}
+.app-shell.member-account-mode .mtmm-profile-name h2{margin:0;color:#fff;font:600 clamp(26px,5vw,34px)/1.15 Fraunces,Georgia,serif}
+.app-shell.member-account-mode .mtmm-profile-name p{margin:2px 0;color:#ffcc00;font:700 10px Space Mono,monospace;letter-spacing:1.3px}
+.app-shell.member-account-mode .mtmm-profile-name strong{color:#e4e6eb;font-size:13px}
+.app-shell.member-account-mode .mtmm-profile-name small{color:#9298a2;font-size:12px}
+.app-shell.member-account-mode .mtmm-photo-status{width:min(100% - 32px,620px);margin:8px auto;color:#ffcc00;font-size:11px}
+.app-shell.member-account-mode .mtmm-account-tabs{position:sticky;top:64px;z-index:4;display:flex;justify-content:center;gap:0;margin:16px 0 0;padding:0 16px;border-bottom:1px solid #292d36;background:#0b0c0e}
+.app-shell.member-account-mode .mtmm-account-tabs button{min-width:140px;padding:15px 18px;border:0;border-bottom:2px solid transparent;background:transparent;color:#9aa0a9;font-weight:700}
+.app-shell.member-account-mode .mtmm-account-tabs button.is-active{border-bottom-color:#ffcc00;color:#ffcc00}
+.app-shell.member-account-mode .mtmm-account-panel{padding:20px 16px 30px}
+.app-shell.member-account-mode .mtmm-panel-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:0 auto 16px;max-width:760px}
+.app-shell.member-account-mode .mtmm-panel-heading h3{margin:0;color:#fff;font-size:19px}
+.app-shell.member-account-mode .mtmm-panel-heading p{margin:5px 0 0;color:#9298a2;font-size:11px}
+.app-shell.member-account-mode .mtmm-add-product{min-height:40px;padding:0 14px;border:1px solid #806b12;border-radius:22px;background:#ffcc00;color:#17130a;font-weight:800}
+.app-shell.member-account-mode .mtmm-product-grid{width:min(100%,760px);margin:0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.app-shell.member-account-mode .mtmm-product-card{overflow:hidden;border:1px solid #292d36;border-radius:13px;background:#14161d}
+.app-shell.member-account-mode .mtmm-product-card>img{width:100%;aspect-ratio:1/1;object-fit:cover}
+.app-shell.member-account-mode .mtmm-product-info{display:grid;gap:6px;padding:11px}
+.app-shell.member-account-mode .mtmm-product-info strong{color:#f5f6f7;font-size:13px}
+.app-shell.member-account-mode .mtmm-product-info small{color:#9298a2;font-size:10px}
+.app-shell.member-account-mode .mtmm-product-info b{color:#ffcc00;font-size:13px}
+.app-shell.member-account-mode .mtmm-product-info button{justify-self:start;padding:6px 12px;border:1px solid #514522;border-radius:16px;background:#20232b;color:#ffcc00;font-size:11px}
+.app-shell.member-account-mode .mtmm-account-panel [data-account-product-form]{width:min(100%,760px);margin:18px auto;padding:16px;border:1px solid #292d36;border-radius:16px;background:#14161d}
+.app-shell.member-account-mode .mtmm-account-panel [data-account-product-form] label{color:#c8cbd2}
+.app-shell.member-account-mode .mtmm-account-panel [data-account-product-form] input,.app-shell.member-account-mode .mtmm-account-panel [data-account-product-form] select,.app-shell.member-account-mode .mtmm-account-panel [data-account-product-form] textarea{background:#0d0f14;color:#fff;border:1px solid #343945}
+.app-shell.member-account-mode .mtmm-message-layout{width:min(100%,760px);margin:0 auto}
+@media(max-width:480px){.app-shell.member-account-mode .mtmm-profile-hero{min-height:300px}.app-shell.member-account-mode .mtmm-business-cover{height:165px}.app-shell.member-account-mode .mtmm-profile-avatar{margin-top:105px;width:108px;height:108px;flex-basis:108px}.app-shell.member-account-mode .mtmm-panel-heading{align-items:flex-start}.app-shell.member-account-mode .mtmm-panel-heading p{max-width:190px}.app-shell.member-account-mode .mtmm-add-product{white-space:nowrap;font-size:11px}.app-shell.member-account-mode .mtmm-product-grid{gap:8px}.app-shell.member-account-mode .mtmm-product-info{padding:9px}}
