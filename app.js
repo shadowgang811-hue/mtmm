@@ -262,8 +262,9 @@ document.querySelector("[data-trader-google]")?.addEventListener("click", async 
     const user = result.user;
     if (user.displayName) traderRegistrationForm.elements.fullName.value = user.displayName;
     if (user.email) traderRegistrationForm.elements.email.value = user.email;
-    await firebaseAuth.signOut();
-    traderNote.textContent = "Your Google name and email have been filled in. Select your gender, then continue.";
+    // Keep the Google session active: the registration request must use this
+    // authenticated Firebase identity instead of trying to create it again.
+    traderNote.textContent = "Google sign-in is connected. Your name and email have been filled in. Select your gender, then continue.";
     if (traderRegistrationForm.checkValidity()) showTraderStep("security");
     else traderRegistrationForm.elements.gender.focus();
   } catch (error) {
@@ -307,8 +308,21 @@ traderSecurityForm?.addEventListener("submit", async (event) => {
     if (submit) submit.textContent = "Creating your account…";
     let credentialUser = firebaseAuth.currentUser;
     if (!credentialUser || String(credentialUser.email || "").toLowerCase() !== email) {
-      const result = await firebaseAuth.createUserWithEmailAndPassword(email, password);
-      credentialUser = result.user;
+      // Do not leave a different Google/account session attached to this
+      // registration. Create the requested account, or sign in if it already
+      // exists and the password supplied here is correct.
+      if (credentialUser) await firebaseAuth.signOut();
+      try {
+        const result = await firebaseAuth.createUserWithEmailAndPassword(email, password);
+        credentialUser = result.user;
+      } catch (authError) {
+        if (authError.code !== "auth/email-already-in-use") throw authError;
+        const existing = await firebaseAuth.signInWithEmailAndPassword(email, password);
+        credentialUser = existing.user;
+      }
+    }
+    if (!credentialUser || String(credentialUser.email || "").toLowerCase() !== email) {
+      throw new Error("Sign in with the same email address entered on this form.");
     }
     await credentialUser.getIdToken(true);
     const request = await mtmmApi("trader-requests", {
