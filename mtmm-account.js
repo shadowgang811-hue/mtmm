@@ -87,7 +87,7 @@
   async function sendMessage(event) {
     event.preventDefault();const input=event.currentTarget.elements.message,body=input.value.trim();if(!body||!activeRecipient)return;
     const button=event.currentTarget.querySelector("button");button.disabled=true;
-    try{const result=await api("messages/send",{method:"POST",body:JSON.stringify({recipientId:activeRecipient,message:body})});activeThread=result.conversationId;await openThread(activeThread,activeRecipient,$(".mtmm-chat-top")?.textContent||"Conversation");}
+    try{const result=await api("messages/send",{method:"POST",body:JSON.stringify({conversationId:activeThread,message:body})});await openThread(activeThread,activeRecipient,$(".mtmm-chat-top")?.textContent||"Conversation");}
     catch(error){showStatus(error.message);}finally{button.disabled=false;}
   }
   async function searchUsers(q) {
@@ -108,7 +108,7 @@
     $("[data-message-threads]")?.addEventListener("click",e=>{const b=e.target.closest("[data-thread-id]");if(b)openThread(b.dataset.threadId,b.dataset.otherId,b.querySelector("strong")?.textContent||"Conversation");});
     $("[data-message-search]")?.addEventListener("input",e=>{$$("[data-thread-id]").forEach(b=>b.hidden=!b.textContent.toLowerCase().includes(e.target.value.toLowerCase()));});
   }
-  document.addEventListener("DOMContentLoaded",()=>{bindPhotos();bindMessaging();$$("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.accountTab)));$("[data-account-add-product]")?.addEventListener("click",()=>openProductForm());$("[data-product-cancel]")?.addEventListener("click",()=>{$("[data-account-product-form]").hidden=true;});$("[data-account-product-form]")?.addEventListener("submit",saveProduct);$("[data-account-products]")?.addEventListener("click",e=>{const b=e.target.closest("[data-product-edit]");if(b){const p=productCache.find(x=>x.id===b.dataset.productEdit);if(p)openProductForm(p);}});
+  document.addEventListener("DOMContentLoaded",()=>{bindMessaging();$$("[data-account-tab]").forEach(b=>b.addEventListener("click",()=>activateTab(b.dataset.accountTab)));$("[data-account-add-product]")?.addEventListener("click",()=>openProductForm());$("[data-product-cancel]")?.addEventListener("click",()=>{$("[data-account-product-form]").hidden=true;});$("[data-account-product-form]")?.addEventListener("submit",saveProduct);$("[data-account-products]")?.addEventListener("click",e=>{const b=e.target.closest("[data-product-edit]");if(b){const p=productCache.find(x=>x.id===b.dataset.productEdit);if(p)openProductForm(p);}});
     const original=window.openAccountFromMarket; if(typeof original==="function")window.openAccountFromMarket=async function(profile){await original(profile);if(profile?.user?.role==="trader"||window.mtmmCurrentRole==="trader"){$("[data-account-tab='products']").hidden=false;activateTab("products");loadProducts();}else{$("[data-account-tab='products']").hidden=true;activateTab("messages");}loadCoverPhotos();};
   });
   const originalOpen=window.openAccountFromMarket;

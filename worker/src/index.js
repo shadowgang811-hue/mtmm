@@ -886,39 +886,6 @@ async function messageStart(request, env) {
   return json({ success: true, conversationId: conversation.id });
 }
 
-async function messageUserSearch(request, env) {
-  const profile = await currentProfile(request, env); if (!profile) return json({ error: 'Sign in to find MTMM members.' }, 401);
-  const q = String(new URL(request.url).searchParams.get('q') || '').trim().toLowerCase(); if (q.length < 2) return json({ users: [] });
-  const result = await env.DB.prepare("SELECT DISTINCT u.id, u.full_name AS fullName, sm.role, s.name AS storeName FROM users u JOIN store_members sm ON sm.user_id=u.id AND sm.status='active' JOIN stores s ON s.id=sm.store_id AND s.status='active' WHERE u.status='active' AND u.id<>? AND (lower(u.full_name) LIKE ? OR lower(u.email) LIKE ?) ORDER BY u.full_name LIMIT 30").bind(profile.user.id, '%' + q + '%', '%' + q + '%').all();
-  return json({ users: result.results || [] });
-}
-async function messageThreads(request, env) {
-  const profile = await currentProfile(request, env); if (!profile) return json({ error: 'Sign in to view messages.' }, 401);
-  const sql = "SELECT c.id, u.id AS otherUserId, u.full_name AS otherName, sm.role AS otherRole, (SELECT m.body FROM direct_messages m WHERE m.conversation_id=c.id ORDER BY m.created_at DESC LIMIT 1) AS lastMessage, (SELECT COUNT(*) FROM direct_messages m WHERE m.conversation_id=c.id AND m.sender_id<>? AND m.read_at IS NULL) AS unread FROM direct_conversations c JOIN users u ON u.id=CASE WHEN c.user_low=? THEN c.user_high ELSE c.user_low END LEFT JOIN store_members sm ON sm.user_id=u.id AND sm.status='active' WHERE c.user_low=? OR c.user_high=? GROUP BY c.id ORDER BY c.updated_at DESC LIMIT 100";
-  const result = await env.DB.prepare(sql).bind(profile.user.id, profile.user.id, profile.user.id, profile.user.id).all(); return json({ threads: result.results || [] });
-}
-async function messageHistory(request, env, id) {
-  const profile = await currentProfile(request, env); if (!profile) return json({ error: 'Sign in to open messages.' }, 401);
-  const conversation = await env.DB.prepare('SELECT id FROM direct_conversations WHERE id=? AND (user_low=? OR user_high=?)').bind(id, profile.user.id, profile.user.id).first(); if (!conversation) return json({ error: 'Conversation not found.' }, 404);
-  const result = await env.DB.prepare('SELECT id, sender_id AS senderId, body, created_at AS createdAt FROM direct_messages WHERE conversation_id=? ORDER BY created_at ASC LIMIT 500').bind(id).all();
-  await env.DB.prepare("UPDATE direct_messages SET read_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE conversation_id=? AND sender_id<>? AND read_at IS NULL").bind(id, profile.user.id).run(); return json({ messages: result.results || [] });
-}
-async function messageStart(request, env) {
-  const profile = await currentProfile(request, env); if (!profile || profile.membershipStatus !== 'active') return json({ error: 'Only active MTMM members can start conversations.' }, 403);
-  const body = await readJson(request), recipientId = String(body.recipientId || '').trim(); if (!recipientId || recipientId === profile.user.id) return json({ error: 'Choose another MTMM member.' }, 400);
-  const recipient = await env.DB.prepare("SELECT u.id FROM users u JOIN store_members sm ON sm.user_id=u.id AND sm.status='active' JOIN stores s ON s.id=sm.store_id AND s.status='active' WHERE u.id=? AND u.status='active' LIMIT 1").bind(recipientId).first(); if (!recipient) return json({ error: 'That MTMM member is not available.' }, 404);
-  const low = profile.user.id < recipientId ? profile.user.id : recipientId, high = profile.user.id < recipientId ? recipientId : profile.user.id;
-  let conversation = await env.DB.prepare('SELECT id FROM direct_conversations WHERE user_low=? AND user_high=?').bind(low, high).first();
-  if (!conversation) { await env.DB.prepare('INSERT OR IGNORE INTO direct_conversations (id,user_low,user_high) VALUES (?,?,?)').bind(crypto.randomUUID(), low, high).run(); conversation = await env.DB.prepare('SELECT id FROM direct_conversations WHERE user_low=? AND user_high=?').bind(low, high).first(); }
-  return json({ success: true, conversationId: conversation.id });
-}
-async function messageSend(request, env) {
-  const profile = await currentProfile(request, env); if (!profile || profile.membershipStatus !== 'active') return json({ error: 'Only active MTMM members can send messages.' }, 403);
-  const body = await readJson(request), conversationId = String(body.conversationId || ''), message = String(body.message || '').trim(); if (!conversationId || !message || message.length > 4000) return json({ error: 'Enter a message of 1–4,000 characters.' }, 400);
-  const conversation = await env.DB.prepare('SELECT id FROM direct_conversations WHERE id=? AND (user_low=? OR user_high=?)').bind(conversationId, profile.user.id, profile.user.id).first(); if (!conversation) return json({ error: 'Conversation not found.' }, 404);
-  const id = crypto.randomUUID(); await env.DB.batch([env.DB.prepare('INSERT INTO direct_messages (id,conversation_id,sender_id,body) VALUES (?,?,?,?)').bind(id, conversationId, profile.user.id, message), env.DB.prepare("UPDATE direct_conversations SET updated_at=strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id=?").bind(conversationId)]);
-  return json({ success: true, message: { id, senderId: profile.user.id, body: message } }, 201);
-}
 export default {
   async fetch(request, env) {
     const cors = corsHeaders(request, env);
@@ -934,11 +901,6 @@ export default {
     if (origin && origin !== env.APP_ORIGIN) return json({ error: "Origin not allowed." }, 403);
     try {
       let response;
-      if (url.pathname === "/messages/users" && request.method === "GET") response = await messageUserSearch(request, env);
-      else if (url.pathname === "/messages/threads" && request.method === "GET") response = await messageThreads(request, env);
-      else if (url.pathname.startsWith("/messages/threads/") && request.method === "GET") response = await messageHistory(request, env, decodeURIComponent(url.pathname.split("/")[3]));
-      else if (url.pathname === "/messages/start" && request.method === "POST") response = await messageStart(request, env);
-      else if (url.pathname === "/messages/send" && request.method === "POST") response = await messageSend(request, env);
       if (url.pathname === "/products" && request.method === "GET") response = await marketProductList(request, env);
       else if (/^\/profiles\/(store|user)\/[^/]+$/.test(url.pathname) && request.method === "GET") {
         const parts = url.pathname.split("/");

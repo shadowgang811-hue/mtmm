@@ -1382,8 +1382,6 @@ async function loadMemberAccountPhotos() {
     if (kind === "store") {
       const businessAvatar = document.querySelector(".member-business-avatar");
       if (businessAvatar) { businessAvatar.style.backgroundImage = 'url("' + imageUrl + '")'; businessAvatar.textContent = ""; }
-      const cover = document.querySelector(".mtmm-business-cover");
-      if (cover) cover.style.backgroundImage = 'linear-gradient(0deg,#12221850,transparent 55%),url("' + imageUrl + '")';
     } else {
       const image = document.querySelector("[data-member-profile-image]");
       const initials = document.querySelector("[data-member-profile-initials]");
@@ -1420,8 +1418,6 @@ function bindMemberPhotoEditor(targetSelector, inputSelector, kind, maxDimension
       if (kind === "store") {
         const businessAvatar = document.querySelector(".member-business-avatar");
         if (businessAvatar) { businessAvatar.style.backgroundImage = 'url("' + dataUrl + '")'; businessAvatar.textContent = ""; }
-        const cover = document.querySelector(".mtmm-business-cover");
-        if (cover) cover.style.backgroundImage = 'linear-gradient(0deg,#12221850,transparent 55%),url("' + dataUrl + '")';
       } else {
         const image = document.querySelector("[data-member-profile-image]");
         const initials = document.querySelector("[data-member-profile-initials]");
