@@ -288,7 +288,7 @@ document.querySelector("[data-trader-identity-continue]")?.addEventListener("cli
 });
 document.querySelector("[data-trader-google]")?.addEventListener("click", async (event) => {
   const button = event.currentTarget;
-  const original = button.textContent;
+  const original = button.innerHTML;
   button.disabled = true;
   button.textContent = "Connecting to Google…";
   try {
@@ -303,7 +303,7 @@ document.querySelector("[data-trader-google]")?.addEventListener("click", async 
     traderNote.textContent = error.code === "auth/popup-closed-by-user" ? "Google sign-in was cancelled." : (error.message || "Google sign-in could not be completed.");
   } finally {
     button.disabled = false;
-    button.textContent = original;
+    button.innerHTML = original;
   }
 });
 document.querySelector("[data-trader-back-identity]")?.addEventListener("click", () => showTraderStep("identity"));
