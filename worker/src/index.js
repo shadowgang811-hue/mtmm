@@ -45,8 +45,6 @@ function normalizePhone(value) {
 }
 
 async function currentProfile(request, env) {
-  // Firebase ID tokens are the only authentication credentials. D1 stores
-  // business profiles and role relationships, never login sessions.
   const identity = await firebaseIdentity(request, env);
   if (!identity || !identity.email) return null;
   const user = await env.DB.prepare(`
@@ -62,9 +60,9 @@ async function currentProfile(request, env) {
   }
   const membership = await env.DB.prepare(`
     SELECT s.id AS store_id, s.name AS store_name, s.location AS store_location,
-           s.status AS store_status, sm.role
+           s.status AS store_status, sm.role, sm.status AS membership_status
     FROM store_members sm JOIN stores s ON s.id = sm.store_id
-    WHERE sm.user_id = ? AND sm.status = 'active' AND s.status = 'active'
+    WHERE sm.user_id = ? AND sm.status IN ('active','pending') AND s.status = 'active'
     ORDER BY CASE sm.role WHEN 'chairperson' THEN 0 ELSE 1 END
     LIMIT 1
   `).bind(user.id).first();
@@ -74,13 +72,13 @@ async function currentProfile(request, env) {
       id: user.id, fullName: user.full_name, phone: user.phone,
       email: user.email, gender: user.gender, role: membership.role
     },
+    membershipStatus: membership.membership_status,
     store: {
       id: membership.store_id, name: membership.store_name,
       location: membership.store_location, status: membership.store_status
     }
   };
 }
-
 
 function awsEncode(value) {
   return encodeURIComponent(value).replace(/[!'()*]/g, char => "%" + char.charCodeAt(0).toString(16).toUpperCase());
@@ -365,7 +363,7 @@ async function traderStoreLookup(url, env) {
 
 async function traderRequestCreate(request, env) {
   const identity = await firebaseIdentity(request, env);
-  if (!identity || !identity.email) return json({ error: "Verify your phone and sign in before requesting trader membership." }, 401);
+  if (!identity || !identity.email) return json({ error: "Verify your phone and sign in before creating a trader account." }, 401);
   const body = await readJson(request);
   const fullName = String(body.fullName || "").trim();
   const phone = normalizePhone(body.phone);
@@ -373,8 +371,9 @@ async function traderRequestCreate(request, env) {
   const gender = String(body.gender || "").toLowerCase();
   if (fullName.length < 2 || fullName.length > 80) return json({ error: "Enter a valid full name." }, 400);
   if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return json({ error: "Enter a valid phone number with country code." }, 400);
-  if (identity.phoneNumber !== phone) return json({ error: "The verified Firebase phone number does not match the number entered on this form." }, 403);
+  if (normalizePhone(identity.phoneNumber) !== phone) return json({ error: "The verified Firebase phone number does not match the number entered on this form." }, 403);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity.email) || identity.email.length > 190) return json({ error: "A valid email address is required." }, 400);
+  if (body.email && normalizeEmail(body.email) !== normalizeEmail(identity.email)) return json({ error: "The verified email address does not match the email entered on this form." }, 403);
   if (!["male", "female"].includes(gender)) return json({ error: "Select your gender." }, 400);
   const store = await env.DB.prepare(`
     SELECT s.id, s.name, s.location
@@ -399,13 +398,29 @@ async function traderRequestCreate(request, env) {
     WHERE status = 'pending' AND (email = ? COLLATE NOCASE OR phone = ?) LIMIT 1
   `).bind(identity.email, phone).first();
   if (duplicate) return json({ error: "A trader membership request is already pending for this email or phone number." }, 409);
-  const id = crypto.randomUUID();
-  await env.DB.prepare(`
-    INSERT INTO trader_registration_requests
-      (id, store_id, chairperson_email, full_name, phone, email, gender, firebase_uid, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')
-  `).bind(id, store.id, chairpersonEmail, fullName, phone, identity.email, gender, identity.uid).run();
-  return json({ request: { id, status: "pending" }, store: { id: store.id, name: store.name, location: store.location } }, 201);
+  const requestId = crypto.randomUUID();
+  const userId = crypto.randomUUID();
+  const memberId = crypto.randomUUID();
+  try {
+    await env.DB.batch([
+      env.DB.prepare(`INSERT INTO users (id, full_name, phone, email, gender, firebase_uid)
+        VALUES (?, ?, ?, ?, ?, ?)`).bind(userId, fullName, phone, identity.email, gender, identity.uid),
+      env.DB.prepare(`INSERT INTO store_members (id, store_id, user_id, role, status, last_seen_at)
+        VALUES (?, ?, ?, 'trader', 'pending', strftime('%Y-%m-%dT%H:%M:%fZ','now'))`).bind(memberId, store.id, userId),
+      env.DB.prepare(`INSERT INTO trader_registration_requests
+        (id, store_id, chairperson_email, full_name, phone, email, gender, firebase_uid, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).bind(requestId, store.id, chairpersonEmail, fullName, phone, identity.email, gender, identity.uid)
+    ]);
+  } catch (error) {
+    if (/unique|constraint/i.test(String(error?.message || ""))) return json({ error: "This email or phone number is already registered. Please log in or contact the store chairperson." }, 409);
+    throw error;
+  }
+  return json({
+    request: { id: requestId, status: "pending" },
+    user: { id: userId, fullName, phone, email: identity.email, gender, role: "trader" },
+    membershipStatus: "pending",
+    store: { id: store.id, name: store.name, location: store.location }
+  }, 201);
 }
 
 async function traderRequestList(request, env) {
@@ -433,44 +448,24 @@ async function traderRequestDecision(request, env, requestId) {
     LIMIT 1
   `).bind(requestId, profile.store.id).first();
   if (!application) return json({ error: "This request is no longer pending or does not belong to your store." }, 404);
-  if (decision === "reject") {
-    await env.DB.prepare(`
-      UPDATE trader_registration_requests
-      SET status = 'rejected', decided_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), decided_by = ?
-      WHERE id = ? AND store_id = ? AND status = 'pending'
-    `).bind(profile.user.id, requestId, profile.store.id).run();
-    return json({ success: true, decision: "rejected" });
-  }
-  const existing = await env.DB.prepare(`
-    SELECT id FROM users WHERE email = ? COLLATE NOCASE OR phone = ? OR firebase_uid = ? LIMIT 1
-  `).bind(application.email, application.phone, application.firebase_uid).first();
-  if (existing) return json({ error: "This trader's email or phone is already linked to an MTMM account. The request needs administrator review." }, 409);
-  const userId = crypto.randomUUID();
-  const memberId = crypto.randomUUID();
-  try {
-    await env.DB.batch([
-      env.DB.prepare(`
-        INSERT INTO users (id, full_name, phone, email, gender, firebase_uid)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `).bind(userId, application.full_name, application.phone, application.email, application.gender, application.firebase_uid),
-      env.DB.prepare(`
-        INSERT INTO store_members (id, store_id, user_id, role, status, last_seen_at)
-        VALUES (?, ?, ?, 'trader', 'active', strftime('%Y-%m-%dT%H:%M:%fZ','now'))
-      `).bind(memberId, profile.store.id, userId),
-      env.DB.prepare(`
-        UPDATE trader_registration_requests
-        SET status = 'approved', decided_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), decided_by = ?
-        WHERE id = ? AND store_id = ? AND status = 'pending'
-      `).bind(profile.user.id, requestId, profile.store.id)
-    ]);
-  } catch (error) {
-    if (/unique|constraint/i.test(String(error?.message || ""))) return json({ error: "The trader account could not be linked because its email or phone is already registered." }, 409);
-    throw error;
-  }
+  const user = await env.DB.prepare("SELECT id FROM users WHERE firebase_uid = ? AND email = ? COLLATE NOCASE LIMIT 1")
+    .bind(application.firebase_uid, application.email).first();
+  if (!user) return json({ error: "The trader account record could not be found. Please contact MTMM support." }, 409);
+  const membershipStatus = decision === "approve" ? "active" : "suspended";
+  const result = await env.DB.prepare(`
+    UPDATE store_members SET status = ?
+    WHERE store_id = ? AND user_id = ? AND role = 'trader' AND status = 'pending'
+  `).bind(membershipStatus, profile.store.id, user.id).run();
+  if (!Number(result.meta?.changes || 0)) return json({ error: "This trader membership is no longer awaiting approval." }, 409);
+  await env.DB.prepare(`
+    UPDATE trader_registration_requests
+    SET status = ?, decided_at = strftime('%Y-%m-%dT%H:%M:%fZ','now'), decided_by = ?
+    WHERE id = ? AND store_id = ? AND status = 'pending'
+  `).bind(decision === "approve" ? "approved" : "rejected", profile.user.id, requestId, profile.store.id).run();
   return json({
     success: true,
-    decision: "approved",
-    member: { id: userId, fullName: application.full_name, phone: application.phone, email: application.email, role: "trader" }
+    decision: decision === "approve" ? "approved" : "rejected",
+    member: { id: user.id, fullName: application.full_name, phone: application.phone, email: application.email, role: "trader" }
   }, 200);
 }
 
@@ -587,7 +582,7 @@ async function marketProductImage(url, env, productId) {
 }
 async function marketProductSave(request, env, productId = null) {
   const profile = await currentProfile(request, env);
-  if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role)) return json({ error: "Only an active trader or chairperson can publish products for this store." }, 403);
+  if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role) || profile.membershipStatus !== "active") return json({ error: "Your store chairperson must approve your trader account before you can publish products." }, 403);
   const owner = marketOwner(profile);
   const body = await readJson(request);
   const name = String(body.name || "").trim(), category = String(body.category || "").trim(), unit = String(body.unit || "").trim(), description = String(body.description || "").trim();
@@ -639,7 +634,7 @@ async function marketProductSave(request, env, productId = null) {
 }
 async function marketProductArchive(request, env, productId) {
   const profile = await currentProfile(request, env);
-  if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role)) return json({ error: "Sign in with a trader or chairperson account." }, 403);
+  if (!profile || !["chairperson", "trader", "committee_member"].includes(profile.user.role) || profile.membershipStatus !== "active") return json({ error: "Your store chairperson must approve your trader account before you can manage published products." }, 403);
   const owner = marketOwner(profile);
   const result = await env.DB.prepare("UPDATE market_products SET status = 'archived', updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now') WHERE id = ? AND owner_type = ? AND owner_id = ? AND status = 'active'").bind(productId, owner.type, owner.id).run();
   if (!Number(result.meta?.changes || 0)) return json({ error: "Product not found in your account." }, 404);
@@ -701,15 +696,17 @@ async function login(request, env) {
       .bind(identity.uid, user.id).run();
   }
   const membership = await env.DB.prepare(`
-    SELECT s.id AS store_id, s.name AS store_name, s.location AS store_location, s.status AS store_status, sm.role
+    SELECT s.id AS store_id, s.name AS store_name, s.location AS store_location,
+           s.status AS store_status, sm.role, sm.status AS membership_status
     FROM store_members sm JOIN stores s ON s.id = sm.store_id
-    WHERE sm.user_id = ? AND sm.status = 'active' AND s.status = 'active'
+    WHERE sm.user_id = ? AND sm.status IN ('active','pending') AND s.status = 'active'
     ORDER BY CASE sm.role WHEN 'chairperson' THEN 0 ELSE 1 END
     LIMIT 1
   `).bind(user.id).first();
   if (!membership) return json({ error: "This account is not currently linked to an active store." }, 403);
   return json({
     user: { id: user.id, fullName: user.full_name, phone: user.phone, email: user.email, gender: user.gender, role: membership.role },
+    membershipStatus: membership.membership_status,
     store: { id: membership.store_id, name: membership.store_name, location: membership.store_location, status: membership.store_status }
   }, 200);
 }
