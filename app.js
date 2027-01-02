@@ -63,6 +63,7 @@ document.querySelector("[data-login-form]")?.elements.identifier?.addEventListen
 
 
 function showView(name) {
+  if (name === "trader-create") showTraderStep("identity");
   views.forEach((view) => view.classList.toggle("is-active", view.dataset.view === name));
   const storeSetupActive = name === "store-create";
   const chairDashboardActive = name === "chair-dashboard" || name === "committee-page" || name === "traders-page" || name === "activity-page";
