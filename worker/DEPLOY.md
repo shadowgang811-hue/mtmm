@@ -36,13 +36,13 @@ These must be Worker secrets, not committed to Git:
 - `B2_KEY_ID`
 - `B2_APPLICATION_KEY`
 
-Existing MTMM Firebase project, user records and store memberships are unchanged. In Firebase Authentication, enable the **Phone** sign-in provider and keep `mtmm.pages.dev` in the authorised domains list; the trader registration page uses Firebase phone verification before it submits a store-membership request.
+Existing MTMM Firebase project, user records and store memberships are unchanged. In Firebase Authentication, enable **Email/Password** and keep `mtmm.pages.dev` in the authorised domains list. Trader registration does not use Firebase SMS or Phone Authentication.
 
 ## Verify
 
 1. Open the Pages production site and confirm the market loads.
 2. Open `https://mtmm-api.shadowgang811.workers.dev/products`; it should return a JSON `products` array (empty is valid before sellers publish).
-3. Register a test trader: confirm the chairperson email lookup reports a real store, complete SMS verification and check the welcome page.
+3. Register a test trader: confirm the chairperson email lookup reports a real store, re-enter the same phone number in the confirmation field, create the account and check the welcome page.
 4. Confirm the new trader can enter the marketplace but sees the pending-approval message on Sell and cannot publish through the API.
 5. Sign in as that store's chairperson, open Activity, approve the trader, and confirm the trader appears in the active trader list.
 6. Sign in as the trader again and confirm Sell now opens product publishing.
@@ -70,9 +70,9 @@ The Pages site must include the root `functions` directory so browser requests t
 
 1. Trader enters full name, gender and email, or uses Google to prefill the available name and email details.
 2. Trader enters phone number, password, password confirmation and the chairperson's registered MTMM email. The email lookup checks for an active chairperson/store record and shows a found/not-found status.
-3. Firebase verifies the trader's phone by SMS. The trader's email/password credential is linked to the verified phone identity.
+3. The trader re-enters the phone number. MTMM compares the two normalized entries; this confirms matching input only and does not verify ownership of the number. Firebase Email/Password creates the sign-in account.
 4. The API creates the user record and a `store_members` row with `status = 'pending'`, plus a pending `trader_registration_requests` record. The trader can enter the marketplace with a pending membership profile.
 5. The chairperson sees the request in the Activity tab and can approve or reject it. Approval changes the membership to `active`; rejection changes it to `suspended`.
 6. The Worker enforces approval on product create, edit and archive routes. The Sell screen also explains the pending approval state to the trader.
 
-Google sign-in is used to prefill the trader's name and email. Gender is still selected by the trader because the standard Firebase Google profile does not reliably provide it. Phone verification and the chosen MTMM password remain part of the account setup.
+Google sign-in is used to prefill the trader's name and email. Gender is still selected by the trader because the standard Firebase Google profile does not reliably provide it. The phone number is re-entered for a matching-entry check, and the chosen MTMM password creates the Firebase account. No SMS is sent.
