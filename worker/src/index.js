@@ -370,8 +370,8 @@ async function traderRequestCreate(request, env) {
   const chairpersonEmail = normalizeEmail(body.chairpersonEmail);
   const gender = String(body.gender || "").toLowerCase();
   if (fullName.length < 2 || fullName.length > 80) return json({ error: "Enter a valid full name." }, 400);
-  if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return json({ error: "Enter a valid phone number with country code." }, 400);
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity.email) || identity.email.length > 190) return json({ error: "A valid email address is required." }, 400);
+  if (!/^\\+[1-9][0-9]{7,14}$/.test(phone)) return json({ error: "Enter a valid phone number with country code." }, 400);
+  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(identity.email) || identity.email.length > 190) return json({ error: "A valid email address is required." }, 400);
   if (body.email && normalizeEmail(body.email) !== normalizeEmail(identity.email)) return json({ error: "The verified email address does not match the email entered on this form." }, 403);
   if (!["male", "female"].includes(gender)) return json({ error: "Select your gender." }, 400);
   const store = await env.DB.prepare(`
@@ -383,9 +383,9 @@ async function traderRequestCreate(request, env) {
     LIMIT 1
   `).bind(chairpersonEmail).first();
   if (!store) return json({ error: "No active MTMM store was found for that chairperson email." }, 404);
-  // A previous submission may have created the pending trader request even if
-  // the browser did not receive the success response. Treat an exact retry as
-  // success instead of blocking it as an existing MTMM user.
+
+  // Idempotency: if the same verified Firebase identity already submitted this
+  // exact request, return it rather than creating a second account or request.
   const pendingRequest = await env.DB.prepare(`
     SELECT id, store_id, chairperson_email, full_name, phone, email, gender, firebase_uid
     FROM trader_registration_requests
@@ -399,49 +399,85 @@ async function traderRequestCreate(request, env) {
       normalizePhone(pendingRequest.phone) === phone &&
       normalizeEmail(pendingRequest.chairperson_email) === chairpersonEmail &&
       pendingRequest.store_id === store.id;
-    if (!sameRequest) {
-      return json({ error: "A trader request already exists for this email or phone number. Please contact the store chairperson." }, 409);
-    }
+    if (!sameRequest) return json({ error: "A trader request already exists for this email or phone number. Please contact the store chairperson." }, 409);
     const existingUser = await env.DB.prepare(`
       SELECT id FROM users WHERE firebase_uid = ? AND email = ? COLLATE NOCASE LIMIT 1
     `).bind(identity.uid, identity.email).first();
     if (!existingUser) return json({ error: "Your pending trader request exists, but its account record needs the chairperson's assistance." }, 409);
+    await env.DB.prepare(`
+      UPDATE users SET full_name = ?, phone = ?, gender = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      WHERE id = ? AND firebase_uid = ?
+    `).bind(fullName, phone, gender, existingUser.id, identity.uid).run();
     return json({
       request: { id: pendingRequest.id, status: "pending" },
-      user: { id: existingUser.id, fullName: pendingRequest.full_name, phone: pendingRequest.phone, email: pendingRequest.email, gender: pendingRequest.gender, role: "trader" },
+      user: { id: existingUser.id, fullName, phone, email: identity.email, gender, role: "trader" },
       membershipStatus: "pending",
       store: { id: store.id, name: store.name, location: store.location }
     }, 200);
   }
+
+  // Reuse an existing MTMM user row when it belongs to this same verified
+  // Firebase identity. Firebase remains the credential store; passwords are
+  // never copied into the MTMM database.
   const existing = await env.DB.prepare(`
-    SELECT id FROM users WHERE email = ? COLLATE NOCASE OR phone = ? OR firebase_uid = ? LIMIT 1
+    SELECT id, email, phone, firebase_uid
+    FROM users
+    WHERE email = ? COLLATE NOCASE OR phone = ? OR firebase_uid = ?
+    LIMIT 1
   `).bind(identity.email, phone, identity.uid).first();
-  if (existing) return json({ error: "This email address or phone number already belongs to an MTMM account. Please log in instead." }, 409);
-  const priorInvitation = await env.DB.prepare(`
-    SELECT id FROM member_invitations
-    WHERE email = ? COLLATE NOCASE AND status = 'invited' LIMIT 1
-  `).bind(identity.email).first();
-  if (priorInvitation) return json({ error: "A store invitation already exists for this email. Use the invited-member login instead." }, 409);
-  const duplicate = await env.DB.prepare(`
-    SELECT id FROM trader_registration_requests
-    WHERE status = 'pending' AND (email = ? COLLATE NOCASE OR phone = ?) LIMIT 1
-  `).bind(identity.email, phone).first();
-  if (duplicate) return json({ error: "A trader membership request is already pending for this email or phone number." }, 409);
+
+  let userId;
+  if (existing) {
+    if (normalizeEmail(existing.email) !== normalizeEmail(identity.email) ||
+        (existing.firebase_uid && existing.firebase_uid !== identity.uid)) {
+      return json({ error: "That email or phone belongs to a different MTMM account. Sign in with the account that owns those details." }, 409);
+    }
+    const otherMembership = await env.DB.prepare(`
+      SELECT store_id, role, status FROM store_members
+      WHERE user_id = ? AND status IN ('active','pending')
+      ORDER BY CASE role WHEN 'chairperson' THEN 0 ELSE 1 END
+      LIMIT 1
+    `).bind(existing.id).first();
+    if (otherMembership) {
+      if (otherMembership.store_id !== store.id || otherMembership.role !== "trader") {
+        return json({ error: "This MTMM account is already linked to another store or role. Contact the chairperson if you need the account transferred." }, 409);
+      }
+      if (otherMembership.status === "active") {
+        return json({
+          request: { id: null, status: "approved" },
+          user: { id: existing.id, fullName, phone, email: identity.email, gender, role: "trader" },
+          membershipStatus: "active",
+          store: { id: store.id, name: store.name, location: store.location }
+        }, 200);
+      }
+    }
+    userId = existing.id;
+    await env.DB.prepare(`
+      UPDATE users
+      SET full_name = ?, phone = ?, gender = ?, firebase_uid = ?, updated_at = strftime('%Y-%m-%dT%H:%M:%fZ','now')
+      WHERE id = ?
+    `).bind(fullName, phone, gender, identity.uid, userId).run();
+  } else {
+    userId = crypto.randomUUID();
+    await env.DB.prepare(`
+      INSERT INTO users (id, full_name, phone, email, gender, firebase_uid)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `).bind(userId, fullName, phone, identity.email, gender, identity.uid).run();
+  }
+
   const requestId = crypto.randomUUID();
-  const userId = crypto.randomUUID();
   const memberId = crypto.randomUUID();
   try {
     await env.DB.batch([
-      env.DB.prepare(`INSERT INTO users (id, full_name, phone, email, gender, firebase_uid)
-        VALUES (?, ?, ?, ?, ?, ?)`).bind(userId, fullName, phone, identity.email, gender, identity.uid),
       env.DB.prepare(`INSERT INTO store_members (id, store_id, user_id, role, status, last_seen_at)
-        VALUES (?, ?, ?, 'trader', 'pending', strftime('%Y-%m-%dT%H:%M:%fZ','now'))`).bind(memberId, store.id, userId),
+        VALUES (?, ?, ?, 'trader', 'pending', strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+        ON CONFLICT(store_id, user_id) DO UPDATE SET status = 'pending'`).bind(memberId, store.id, userId),
       env.DB.prepare(`INSERT INTO trader_registration_requests
         (id, store_id, chairperson_email, full_name, phone, email, gender, firebase_uid, status)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')`).bind(requestId, store.id, chairpersonEmail, fullName, phone, identity.email, gender, identity.uid)
     ]);
   } catch (error) {
-    if (/unique|constraint/i.test(String(error?.message || ""))) return json({ error: "This email or phone number is already registered. Please log in or contact the store chairperson." }, 409);
+    if (/unique|constraint/i.test(String(error?.message || ""))) return json({ error: "This email or phone number is already registered or has a pending request. Please contact the store chairperson." }, 409);
     throw error;
   }
   return json({
@@ -449,7 +485,7 @@ async function traderRequestCreate(request, env) {
     user: { id: userId, fullName, phone, email: identity.email, gender, role: "trader" },
     membershipStatus: "pending",
     store: { id: store.id, name: store.name, location: store.location }
-  }, 201);
+  }, existing ? 200 : 201);
 }
 
 async function traderRequestList(request, env) {
