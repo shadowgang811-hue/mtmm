@@ -363,7 +363,7 @@ async function traderStoreLookup(url, env) {
 
 async function traderRequestCreate(request, env) {
   const identity = await firebaseIdentity(request, env);
-  if (!identity || !identity.email) return json({ error: "Verify your phone and sign in before creating a trader account." }, 401);
+  if (!identity || !identity.email) return json({ error: "Sign in with your email account before creating a trader account." }, 401);
   const body = await readJson(request);
   const fullName = String(body.fullName || "").trim();
   const phone = normalizePhone(body.phone);
@@ -371,7 +371,6 @@ async function traderRequestCreate(request, env) {
   const gender = String(body.gender || "").toLowerCase();
   if (fullName.length < 2 || fullName.length > 80) return json({ error: "Enter a valid full name." }, 400);
   if (!/^\+[1-9][0-9]{7,14}$/.test(phone)) return json({ error: "Enter a valid phone number with country code." }, 400);
-  if (normalizePhone(identity.phoneNumber) !== phone) return json({ error: "The verified Firebase phone number does not match the number entered on this form." }, 403);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identity.email) || identity.email.length > 190) return json({ error: "A valid email address is required." }, 400);
   if (body.email && normalizeEmail(body.email) !== normalizeEmail(identity.email)) return json({ error: "The verified email address does not match the email entered on this form." }, 403);
   if (!["male", "female"].includes(gender)) return json({ error: "Select your gender." }, 400);
