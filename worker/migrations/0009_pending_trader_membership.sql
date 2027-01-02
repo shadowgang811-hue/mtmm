@@ -5,7 +5,7 @@ CREATE TABLE store_members_new (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role TEXT NOT NULL CHECK(role IN ('chairperson','committee_member','trader')),
   status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','pending','invited','suspended')),
-  created_at INTEGER NOT NULL,
+  created_at TEXT NOT NULL,
   last_seen_at TEXT,
   UNIQUE(store_id, user_id)
 );
