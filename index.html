@@ -93,43 +93,85 @@
       </div>
       <div class="view trader-create-view" data-view="trader-create">
         <div class="trader-create-shell">
-          <button class="back-action" type="button" data-show="create">← Back to account types</button>
-          <div class="trader-create-brand"><span class="trader-brand-mark">MTMM</span><span>STORE MEMBERSHIP</span></div>
-          <div class="trader-create-intro">
-            <div class="eyebrow"><span></span> JOIN AN EXISTING STORE</div>
-            <h2>Create your<br><em>trader account.</em></h2>
-            <p>Every MTMM trader belongs to a registered store. Your store chairperson must confirm your request before you can log in.</p>
-          </div>
-          <form class="trader-registration-form" data-trader-registration-form>
-            <label for="trader-full-name">Full name</label>
-            <input id="trader-full-name" name="fullName" autocomplete="name" placeholder="Enter your full name" required minlength="2" maxlength="80">
-            <label for="trader-email">Your email address</label>
-            <input id="trader-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required maxlength="190">
-            <label for="trader-phone">Your phone number</label>
-            <input id="trader-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+256 7XX XXX XXX" required maxlength="20">
-            <label for="trader-gender">Gender</label>
-            <select id="trader-gender" name="gender" required>
-              <option value="" selected disabled>Select gender</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-            </select>
-            <label for="trader-chair-email">Chairperson's registered store account email</label>
-            <input id="trader-chair-email" name="chairpersonEmail" type="email" autocomplete="email" placeholder="chairperson@example.com" required maxlength="190">
-            <p class="trader-form-hint">MTMM will find the store linked to this chairperson account and send your request to that store's Activity tab.</p>
-            <label for="trader-password">Create password</label>
-            <input id="trader-password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required>
-            <label for="trader-password-confirm">Confirm password</label>
-            <input id="trader-password-confirm" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter your password again" minlength="8" required>
-            <div id="trader-recaptcha" class="trader-recaptcha"></div>
-            <section class="trader-otp-step" data-trader-otp-step hidden>
-              <label for="trader-otp-code">SMS verification code</label>
-              <input id="trader-otp-code" name="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter the 6-digit code" maxlength="6">
-              <p class="trader-form-hint">Enter the code sent to your phone. Your phone number will be linked to your MTMM sign-in.</p>
-            </section>
-            <button class="btn btn-panel trader-submit-button" type="submit" data-trader-submit>Verify phone number</button>
-            <p class="form-note trader-registration-note" data-trader-registration-note role="status" aria-live="polite">A verified phone number is required. Your account becomes active only after the chairperson approves your request.</p>
-          </form>
-          <p class="trader-existing-login">Already approved? <button type="button" data-trader-login>Log in as trader</button></p>
+          <header class="trader-create-header">
+            <button class="trader-back-link" type="button" data-show="create" aria-label="Back to account types">← Back</button>
+            <a class="trader-create-brand" href="#" data-home aria-label="MTMM home"><span class="trader-brand-mark">MTMM</span><span>TRADER REGISTRATION</span></a>
+            <span class="trader-step-count" data-trader-step-count>STEP 1 OF 3</span>
+          </header>
+          <section class="trader-registration-step is-active" data-trader-step="identity">
+            <div class="trader-step-heading">
+              <span class="trader-eyebrow">JOIN YOUR MARKET COMMUNITY</span>
+              <h2>Create your trader account</h2>
+              <p>Start with your personal details. It only takes a moment.</p>
+            </div>
+            <form class="trader-registration-form" data-trader-registration-form novalidate>
+              <div class="trader-fields">
+                <label for="trader-full-name">Full name</label>
+                <input id="trader-full-name" name="fullName" autocomplete="name" placeholder="Enter your full name" required minlength="2" maxlength="80">
+                <label for="trader-gender">Gender</label>
+                <select id="trader-gender" name="gender" required>
+                  <option value="" selected disabled>Select gender</option>
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                </select>
+                <label for="trader-email">Email address</label>
+                <input id="trader-email" name="email" type="email" autocomplete="email" placeholder="name@example.com" required maxlength="190">
+              </div>
+              <button class="trader-primary-button" type="button" data-trader-identity-continue>Continue <span>→</span></button>
+              <div class="trader-or"><span></span>OR<span></span></div>
+              <button class="trader-google-button" type="button" data-trader-google><span class="trader-google-mark">G</span> Continue with Google</button>
+              <p class="trader-registration-note" data-trader-registration-note role="status" aria-live="polite">Google can fill in your name and email. You will still choose your gender.</p>
+            </form>
+            <p class="trader-existing-login">Already have an account? <button type="button" data-trader-login>Log in</button></p>
+          </section>
+          <section class="trader-registration-step" data-trader-step="security" hidden>
+            <div class="trader-step-heading">
+              <span class="trader-eyebrow">SECURE YOUR ACCOUNT</span>
+              <h2>Set up your sign-in</h2>
+              <p>Add your phone number and choose a password. Then connect your account to your store.</p>
+            </div>
+            <form class="trader-registration-form" data-trader-security-form novalidate>
+              <div class="trader-fields">
+                <label for="trader-phone">Phone number</label>
+                <input id="trader-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+256 7XX XXX XXX" required maxlength="20">
+                <label for="trader-password">Create password</label>
+                <input id="trader-password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" minlength="8" required>
+                <label for="trader-password-confirm">Confirm password</label>
+                <input id="trader-password-confirm" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Enter your password again" minlength="8" required>
+                <label for="trader-chair-email">Store chairperson's registered email</label>
+                <input id="trader-chair-email" name="chairpersonEmail" type="email" autocomplete="email" placeholder="chairperson@example.com" required maxlength="190" aria-describedby="trader-store-status">
+                <p class="trader-store-status" id="trader-store-status" data-trader-store-status role="status" aria-live="polite">Enter the email the chairperson uses for their MTMM account.</p>
+              </div>
+              <div id="trader-recaptcha" class="trader-recaptcha"></div>
+              <button class="trader-primary-button" type="submit" data-trader-submit>Verify phone number <span>→</span></button>
+              <button class="trader-secondary-button" type="button" data-trader-back-identity>← Back to personal details</button>
+              <p class="trader-registration-note" data-trader-security-note role="status" aria-live="polite"></p>
+            </form>
+          </section>
+          <section class="trader-registration-step" data-trader-step="otp" hidden>
+            <div class="trader-step-heading">
+              <span class="trader-eyebrow">PHONE VERIFICATION</span>
+              <h2>Enter your SMS code</h2>
+              <p>We sent a 6-digit verification code to <strong data-trader-phone-display>your phone</strong>.</p>
+            </div>
+            <form class="trader-registration-form" data-trader-otp-form novalidate>
+              <div class="trader-fields">
+                <label for="trader-otp-code">Verification code</label>
+                <input id="trader-otp-code" name="otpCode" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" maxlength="6" pattern="[0-9]{6}" required>
+              </div>
+              <button class="trader-primary-button" type="submit" data-trader-confirm>Verify and create account <span>→</span></button>
+              <button class="trader-secondary-button" type="button" data-trader-back-security>← Back to details</button>
+              <p class="trader-registration-note" data-trader-otp-note role="status" aria-live="polite">Your number is used to secure your MTMM trader account.</p>
+            </form>
+          </section>
+          <section class="trader-registration-step trader-welcome-step" data-trader-step="welcome" hidden>
+            <div class="trader-success-mark" aria-hidden="true">✓</div>
+            <span class="trader-eyebrow">WELCOME TO MTMM</span>
+            <h2>Hello <span data-trader-welcome-name>Trader</span>,</h2>
+            <p class="trader-welcome-copy">Your MTMM trader account has been successfully created.</p>
+            <div class="trader-approval-notice"><strong>One final step before selling</strong><p>You can continue to the marketplace, but product publishing requires a one-time approval from your store chairperson.</p></div>
+            <button class="trader-primary-button" type="button" data-trader-enter-market>Continue to marketplace <span>→</span></button>
+          </section>
         </div>
       </div>
       <div class="view store-create-view" data-view="store-create">
