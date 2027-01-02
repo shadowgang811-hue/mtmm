@@ -383,6 +383,36 @@ async function traderRequestCreate(request, env) {
     LIMIT 1
   `).bind(chairpersonEmail).first();
   if (!store) return json({ error: "No active MTMM store was found for that chairperson email." }, 404);
+  // A previous submission may have created the pending trader request even if
+  // the browser did not receive the success response. Treat an exact retry as
+  // success instead of blocking it as an existing MTMM user.
+  const pendingRequest = await env.DB.prepare(`
+    SELECT id, store_id, chairperson_email, full_name, phone, email, gender, firebase_uid
+    FROM trader_registration_requests
+    WHERE status = 'pending' AND (firebase_uid = ? OR email = ? COLLATE NOCASE OR phone = ?)
+    LIMIT 1
+  `).bind(identity.uid, identity.email, phone).first();
+  if (pendingRequest) {
+    const sameRequest =
+      pendingRequest.firebase_uid === identity.uid &&
+      normalizeEmail(pendingRequest.email) === normalizeEmail(identity.email) &&
+      normalizePhone(pendingRequest.phone) === phone &&
+      normalizeEmail(pendingRequest.chairperson_email) === chairpersonEmail &&
+      pendingRequest.store_id === store.id;
+    if (!sameRequest) {
+      return json({ error: "A trader request already exists for this email or phone number. Please contact the store chairperson." }, 409);
+    }
+    const existingUser = await env.DB.prepare(`
+      SELECT id FROM users WHERE firebase_uid = ? AND email = ? COLLATE NOCASE LIMIT 1
+    `).bind(identity.uid, identity.email).first();
+    if (!existingUser) return json({ error: "Your pending trader request exists, but its account record needs the chairperson's assistance." }, 409);
+    return json({
+      request: { id: pendingRequest.id, status: "pending" },
+      user: { id: existingUser.id, fullName: pendingRequest.full_name, phone: pendingRequest.phone, email: pendingRequest.email, gender: pendingRequest.gender, role: "trader" },
+      membershipStatus: "pending",
+      store: { id: store.id, name: store.name, location: store.location }
+    }, 200);
+  }
   const existing = await env.DB.prepare(`
     SELECT id FROM users WHERE email = ? COLLATE NOCASE OR phone = ? OR firebase_uid = ? LIMIT 1
   `).bind(identity.email, phone, identity.uid).first();
