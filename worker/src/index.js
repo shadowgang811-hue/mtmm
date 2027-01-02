@@ -870,6 +870,22 @@ async function logout() {
   return json({ success: true });
 }
 
+async function messageStart(request, env) {
+  const profile = await currentProfile(request, env);
+  if (!profile || profile.membershipStatus !== "active") return json({ error: "Only active MTMM members can start conversations." }, 403);
+  const body = await readJson(request), recipientId = String(body.recipientId || "").trim();
+  if (!recipientId || recipientId === profile.user.id) return json({ error: "Choose another MTMM member." }, 400);
+  const recipient = await env.DB.prepare("SELECT u.id FROM users u JOIN store_members sm ON sm.user_id = u.id AND sm.status = 'active' JOIN stores s ON s.id = sm.store_id AND s.status = 'active' WHERE u.id = ? AND u.status = 'active' LIMIT 1").bind(recipientId).first();
+  if (!recipient) return json({ error: "That MTMM member is not available." }, 404);
+  const low = profile.user.id < recipientId ? profile.user.id : recipientId, high = profile.user.id < recipientId ? recipientId : profile.user.id;
+  let conversation = await env.DB.prepare("SELECT id FROM direct_conversations WHERE user_low = ? AND user_high = ?").bind(low, high).first();
+  if (!conversation) {
+    await env.DB.prepare("INSERT OR IGNORE INTO direct_conversations (id, user_low, user_high) VALUES (?, ?, ?)").bind(crypto.randomUUID(), low, high).run();
+    conversation = await env.DB.prepare("SELECT id FROM direct_conversations WHERE user_low = ? AND user_high = ?").bind(low, high).first();
+  }
+  return json({ success: true, conversationId: conversation.id });
+}
+
 export default {
   async fetch(request, env) {
     const cors = corsHeaders(request, env);
