@@ -24,43 +24,13 @@ function chooseLoginRole(role) {
   if (heading) heading.textContent = role === "chairperson" ? "Welcome back, Chairperson." : role === "committee_member" ? "Welcome back, Committee Member." : "Welcome back, Trader.";
   if (description) description.textContent = role === "chairperson" ? "Sign in to manage your store and team." : "Sign in with the email invited by your chairperson.";
   const google = document.querySelector("[data-google-login]");
-  const setup = document.querySelector("[data-firebase-setup]");
-  const signup = document.querySelector("[data-member-signup]");
-  if (google) google.hidden = role !== "chairperson";
-  if (setup) setup.hidden = role !== "chairperson";
-  if (signup) signup.hidden = role === "chairperson";
-  if (signup && role !== "chairperson") signup.hidden = false;
+  if (google) google.hidden = false;
   const note = document.querySelector("[data-login-note]");
-  if (note) note.textContent = role === "chairperson" ? "Use your chairperson email and password or Google account." : "Use the exact email invited by your chairperson. First-time members can create their password below.";
+  if (note) note.textContent = role === "chairperson"
+    ? "Use your chairperson email and password, or tap Use Google."
+    : "Use the email invited by your chairperson, or tap Use Google to sign in.";
 }
 document.querySelectorAll("[data-login-role]").forEach((button) => button.addEventListener("click", () => { chooseLoginRole(button.dataset.loginRole); showView("login"); }));
-
-let memberPasswordStatusRequest = 0;
-async function refreshMemberPasswordButton() {
-  const signup = document.querySelector("[data-member-signup]");
-  const form = document.querySelector("[data-login-form]");
-  const emailField = form?.elements.identifier;
-  if (!signup || selectedLoginRole === "chairperson") return;
-  const email = String(emailField?.value || "").trim().toLowerCase();
-  if (!email || !emailField?.checkValidity()) {
-    signup.hidden = false;
-    return;
-  }
-  const requestId = ++memberPasswordStatusRequest;
-  try {
-    const status = await mtmmApi("members/password-status?email=" + encodeURIComponent(email));
-    if (requestId !== memberPasswordStatusRequest || String(emailField.value || "").trim().toLowerCase() !== email) return;
-    signup.hidden = !status.invited || status.passwordReady;
-  } catch {
-    if (requestId === memberPasswordStatusRequest) signup.hidden = false;
-  }
-}
-document.querySelector("[data-login-form]")?.elements.identifier?.addEventListener("blur", refreshMemberPasswordButton);
-document.querySelector("[data-login-form]")?.elements.identifier?.addEventListener("input", () => {
-  const signup = document.querySelector("[data-member-signup]");
-  if (signup && selectedLoginRole !== "chairperson") signup.hidden = false;
-});
-
 
 function showView(name) {
   if (name === "trader-create") showTraderStep("identity");
@@ -1241,156 +1211,13 @@ if (loginForm) {
       if (note) note.textContent = "Signed in successfully.";
     } catch (error) {
       if (note) note.textContent = error.code === "auth/user-not-found" || error.code === "auth/invalid-credential"
-        ? "Firebase could not sign you in. If this is your existing MTMM email, use Google or choose Set up Firebase password below."
+        ? "Firebase could not sign you in. If this is your existing MTMM account, tap Use Google or check your email and password."
         : error.message || "We could not sign you in.";
     } finally {
       if (button) { button.disabled = false; button.textContent = original; }
     }
   });
 }
-document.querySelector("[data-member-signup]")?.addEventListener("click", async () => {
-  const form = document.querySelector("[data-login-form]");
-  const note = document.querySelector("[data-login-note]");
-  const button = document.querySelector("[data-member-signup]");
-  const email = String(form?.elements.identifier?.value || "").trim().toLowerCase();
-  const password = String(form?.elements.password?.value || "");
-  if (!email || !form?.elements.identifier?.checkValidity()) {
-    if (note) note.textContent = "Enter the exact email address the chairperson used for your invitation.";
-    form?.elements.identifier?.focus();
-    return;
-  }
-  if (password.length < 8) {
-    if (note) note.textContent = "Create a password with at least 8 characters.";
-    form?.elements.password?.focus();
-    return;
-  }
-  if (button) button.disabled = true;
-  if (note) note.textContent = "Setting up your invited MTMM account…";
-  try {
-    let user;
-    try {
-      const credential = await firebaseAuth.createUserWithEmailAndPassword(email, password);
-      user = credential.user;
-    } catch (createError) {
-      if (createError.code !== "auth/email-already-in-use") throw createError;
-      // An existing Google-only Firebase identity can be given the password
-      // chosen here, but only after the user proves ownership with Google.
-      const googleResult = await firebaseAuth.signInWithPopup(googleProvider);
-      user = googleResult.user;
-      if (String(user.email || "").toLowerCase() !== email) {
-        await firebaseAuth.signOut();
-        throw new Error("The Google account you selected does not match the invitation email. Please try again with the invited email.");
-      }
-      const hasPassword = (user.providerData || []).some((provider) => provider.providerId === "password");
-      if (hasPassword) {
-        await firebaseAuth.signOut();
-        const existingCredential = await firebaseAuth.signInWithEmailAndPassword(email, password);
-        user = existingCredential.user;
-      } else {
-        const passwordCredential = firebase.auth.EmailAuthProvider.credential(email, password);
-        await user.linkWithCredential(passwordCredential);
-      }
-    }
-    // Save this state centrally so the setup button stays hidden on every device.
-    await mtmmApi("members/password-ready", { method: "POST", body: JSON.stringify({}) });
-    if (!user.emailVerified) await user.sendEmailVerification();
-    await firebaseAuth.signOut();
-    const signupButton = document.querySelector("[data-member-signup]");
-    if (signupButton) signupButton.hidden = true;
-    if (note) note.textContent = "Your password is set. Check the verification email sent to " + email + ", verify it, then sign in with your password to accept the invitation.";
-  } catch (error) {
-    if (note) {
-      if (error.code === "auth/wrong-password" || error.code === "auth/invalid-credential") {
-        note.textContent = "This email already has a password account. Enter its existing password to continue, or use Firebase password recovery if you have forgotten it.";
-      } else if (error.code === "auth/account-exists-with-different-credential") {
-        note.textContent = "This email already uses another sign-in method. Sign in with that method first, then contact the chairperson if you still cannot accept the invitation.";
-      } else if (error.code === "auth/credential-already-in-use" || error.code === "auth/provider-already-linked") {
-        note.textContent = "That password is already connected to an account. Sign in with the existing account to accept the invitation.";
-      } else {
-        note.textContent = error.message || "The invited account could not be set up. Please try again.";
-      }
-    }
-  } finally {
-    if (button) button.disabled = false;
-  }
-});
-document.querySelector("[data-firebase-setup]")?.addEventListener("click", async () => {
-  const form = document.querySelector("[data-login-form]");
-  const note = document.querySelector("[data-login-note]");
-  const button = document.querySelector("[data-firebase-setup]");
-  const email = String(form?.elements.identifier?.value || "").trim().toLowerCase();
-  const password = String(form?.elements.password?.value || "");
-  if (!email || !form?.elements.identifier?.checkValidity()) {
-    if (note) note.textContent = "Enter the Google email address for your existing MTMM account.";
-    form?.elements.identifier?.focus();
-    return;
-  }
-  if (password.length < 8) {
-    if (note) note.textContent = "Enter a new password with at least 8 characters.";
-    form?.elements.password?.focus();
-    return;
-  }
-  if (button) { button.disabled = true; button.textContent = "Connecting password…"; }
-  if (note) note.textContent = "Sign in with Google first. MTMM will add the password to that same account.";
-  try {
-    const result = await firebaseAuth.signInWithPopup(googleProvider);
-    const user = result.user;
-    if (String(user.email || "").toLowerCase() !== email) {
-      await firebaseAuth.signOut();
-      throw new Error("The Google account you selected does not match the email entered above. Please try again with the correct Google account.");
-    }
-    const hasPassword = (user.providerData || []).some((provider) => provider.providerId === "password");
-    if (!hasPassword) {
-      const credential = firebase.auth.EmailAuthProvider.credential(email, password);
-      await user.linkWithCredential(credential);
-    }
-    const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
-    applyChairpersonProfile(profile);
-    await loadSavedPhotos();
-    updateMarketIdentity(profile);
-    showView("market");
-    form.reset();
-    if (note) note.textContent = hasPassword
-      ? "This account already has a password. You can sign in with either Google or email and password."
-      : "Password added successfully to your Google account. You can now use either sign-in method.";
-    updatePasswordSetupVisibility(user);
-  } catch (error) {
-    if (note) {
-      if (error.code === "auth/weak-password") note.textContent = "Choose a stronger password with at least 8 characters.";
-      else if (error.code === "auth/provider-already-linked") note.textContent = "A password is already connected to this account. Use email and password to sign in.";
-      else if (error.code === "auth/credential-already-in-use" || error.code === "auth/email-already-in-use") note.textContent = "That password sign-in is already attached to another Firebase account. Contact MTMM support so the accounts can be checked safely.";
-      else note.textContent = error.message || "Password setup could not be completed.";
-    }
-  } finally {
-    updatePasswordSetupVisibility(firebaseAuth.currentUser);
-    if (button) { button.disabled = false; }
-  }
-});
-
-function updatePasswordSetupVisibility(user) {
-  const button = document.querySelector("[data-firebase-setup]");
-  if (!button) return;
-  const hasPassword = !!user && (user.providerData || []).some((provider) => provider.providerId === "password");
-  button.hidden = hasPassword;
-  button.textContent = "Create password for your existing account";
-}
-
-let presenceTimer = null;
-let memberRefreshTimer = null;
-firebaseAuth.onAuthStateChanged(async (user) => {
-  updatePasswordSetupVisibility(user);
-  if (presenceTimer) clearInterval(presenceTimer);
-  if (memberRefreshTimer) clearInterval(memberRefreshTimer);
-  presenceTimer = null;
-  memberRefreshTimer = null;
-  if (user) {
-    const sendPresence = async () => {
-      try { await mtmmApi("presence", { method: "POST", body: JSON.stringify({}) }); } catch {}
-    };
-    await sendPresence();
-    presenceTimer = setInterval(sendPresence, 45000);
-  }
-});
 document.querySelector("[data-google-login]")?.addEventListener("click", async () => {
   const note = document.querySelector("[data-login-note]");
   const button = document.querySelector("[data-google-login]");
@@ -1399,14 +1226,19 @@ document.querySelector("[data-google-login]")?.addEventListener("click", async (
   let googleResult = null;
   try {
     googleResult = await firebaseAuth.signInWithPopup(googleProvider);
+    await mtmmApi("members/claim", { method: "POST", body: JSON.stringify({}) });
     const profile = await mtmmApi("login", { method: "POST", body: JSON.stringify({}) });
-    if (selectedLoginRole !== "chairperson" || profile.user.role !== selectedLoginRole) {
+    if (profile.user.role !== selectedLoginRole) {
       await firebaseAuth.signOut();
-      throw new Error("Google sign-in is currently available for chairperson accounts. Choose the correct Log in as option.");
+      throw new Error("This Google account is registered as " + (loginRoleLabels[profile.user.role] || profile.user.role) + ". Please choose the correct Log in as option.");
     }
-    applyChairpersonProfile(profile);
-    await loadSavedPhotos();
-    await loadStoreMembers();
+    if (profile.user.role === "chairperson") {
+      applyChairpersonProfile(profile);
+      await loadSavedPhotos();
+      await loadStoreMembers();
+    } else {
+      applyMemberProfile(profile);
+    }
     updateMarketIdentity(profile);
     showView("market");
     if (note) note.textContent = "Signed in successfully with Google.";
