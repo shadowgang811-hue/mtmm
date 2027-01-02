@@ -68,11 +68,11 @@ The Pages site must include the root `functions` directory so browser requests t
 
 ## Trader self-registration flow
 
-1. Trader enters full name, gender and email, or uses Google to prefill the available name and email details.
-2. Trader enters phone number, password, password confirmation and the chairperson's registered MTMM email. The email lookup checks for an active chairperson/store record and shows a found/not-found status.
-3. The trader re-enters the phone number. MTMM compares the two normalized entries; this confirms matching input only and does not verify ownership of the number. Firebase Email/Password creates the sign-in account.
-4. The API creates the user record and a `store_members` row with `status = 'pending'`, plus a pending `trader_registration_requests` record. The trader can enter the marketplace with a pending membership profile.
+1. Trader enters full name, gender and email, or signs in with Google to fill the name and verified email.
+2. Trader enters phone number twice and the chairperson's registered MTMM email. A password is required only when using email/password authentication; an authenticated Google session does not need a second password.
+3. The API verifies the Firebase identity, checks the active chairperson/store, and reuses the existing MTMM user row when the email and Firebase UID match. It updates the submitted name, phone and gender on that account; it never stores passwords in D1.
+4. The API creates or reuses the trader's pending store membership and records a pending `trader_registration_requests` entry. Exact retries return the existing pending request instead of creating duplicates. A trader can enter the marketplace while approval is pending.
 5. The chairperson sees the request in the Activity tab and can approve or reject it. Approval changes the membership to `active`; rejection changes it to `suspended`.
 6. The Worker enforces approval on product create, edit and archive routes. The Sell screen also explains the pending approval state to the trader.
 
-Google sign-in is used to prefill the trader's name and email. Gender is still selected by the trader because the standard Firebase Google profile does not reliably provide it. The phone number is re-entered for a matching-entry check, and the chosen MTMM password creates the Firebase account. No SMS is sent.
+Google authentication uses Firebase sign-in. Gender is selected by the trader because the standard Firebase Google profile does not reliably provide it. Re-entering the phone number checks that both entries match; it does not verify phone ownership. No SMS is sent.
