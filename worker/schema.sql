@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS store_members (
   store_id TEXT NOT NULL REFERENCES stores(id) ON DELETE CASCADE,
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role TEXT NOT NULL CHECK(role IN ('chairperson','committee_member','trader')),
-  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','invited','suspended')),
+  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','pending','invited','suspended')),
   created_at INTEGER NOT NULL,
   last_seen_at TEXT,
   UNIQUE(store_id, user_id)
