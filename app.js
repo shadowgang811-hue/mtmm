@@ -40,6 +40,9 @@ function showView(name) {
   const chairDashboardActive = name === "chair-dashboard" || name === "committee-page" || name === "traders-page" || name === "activity-page";
   const marketActive = name === "market";
   document.body.classList.toggle("market-body", marketActive);
+  const memberAccountActive = name === "member-account";
+  document.body.classList.toggle("member-account-body", memberAccountActive);
+  document.querySelector(".app-shell")?.classList.toggle("member-account-mode", memberAccountActive);
   if (marketActive) document.querySelectorAll("[data-market-tab]").forEach((tab) => tab.classList.toggle("is-active", tab.dataset.marketTab === "market"));
   document.querySelector(".app-shell")?.classList.toggle("market-mode", marketActive);
   document.body.classList.toggle("store-setup-body", storeSetupActive);
