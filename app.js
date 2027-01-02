@@ -458,6 +458,7 @@ async function openAccountFromMarket(profileOverride) {
     await loadMemberAccountPhotos();
   }
 }
+window.openAccountFromMarket = openAccountFromMarket;
 function applyChairpersonProfile(profile) {
   currentProfile = profile;
   const user = profile.user || {};
